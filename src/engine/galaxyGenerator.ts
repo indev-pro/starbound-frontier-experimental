@@ -1,6 +1,5 @@
 import {
   COMMODITIES,
-  JOB_LICENSES,
   MANUFACTURING_RECIPES,
   SHIP_CLASSES,
 } from '../data/commodities';
@@ -15,6 +14,7 @@ import {
   MarketEntry,
   PlayerState,
   SecurityLevel,
+  ShipMortgageState,
   SpectralClass,
   StarSystem,
   SupplyChainMetrics,
@@ -579,8 +579,11 @@ export function generateGalaxy(
   difficulty: Difficulty,
   captainName: string,
   startingShipId: string,
-  startingLicense: JobLicense,
-  shipName?: string
+  shipName?: string,
+  charterOptions?: {
+    startingCredits?: number;
+    mortgage?: ShipMortgageState | null;
+  }
 ): { galaxy: GalaxyState; player: PlayerState } {
   const rng = new SeededRNG(seed || 'MERIDIAN-7');
   const systemCount = size === 'Vast' ? 40 : 26;
@@ -894,16 +897,19 @@ export function generateGalaxy(
     }
   }
 
-  const licenseDef = JOB_LICENSES.find((l) => l.id === startingLicense);
-  const resolvedShipId = licenseDef?.startingShipId ?? startingShipId;
-  const shipDef = SHIP_CLASSES.find((s) => s.id === resolvedShipId) ?? SHIP_CLASSES[0];
+  const shipDef =
+    SHIP_CLASSES.find((s) => s.id === startingShipId) ?? SHIP_CLASSES[0];
   const startingCredits =
-    difficulty === 'Frontier' ? 4500 : difficulty === 'Tycoon' ? 3000 : 1800;
+    typeof charterOptions?.startingCredits === 'number'
+      ? Math.max(0, Math.round(charterOptions.startingCredits))
+      : 0;
+  const startingMortgage = charterOptions?.mortgage ?? null;
 
   const player: PlayerState = {
     captainName: captainName.trim() || 'Captain Vance',
     credits: startingCredits,
     debt: 0,
+    mortgage: startingMortgage,
     netProfit: 0,
     tradesCompleted: 0,
     systemsVisited: 1,
@@ -917,7 +923,7 @@ export function generateGalaxy(
       upgrades: [],
       cargo: {},
     },
-    licenses: [startingLicense],
+    licenses: [],
     activeContracts: [],
     intelCache,
     miningCooldownsBySystem: {},
@@ -932,6 +938,13 @@ export function generateGalaxy(
     unlockedMilestones: {},
   };
 
+  const charterNote =
+    startingMortgage && startingMortgage.active
+      ? ` Republic Mortgage: ${startingMortgage.principal.toLocaleString()} cr at ${(
+          startingMortgage.dailyInterestRate * 100
+        ).toFixed(1)}%/day.`
+      : '';
+
   const galaxy: GalaxyState = {
     seed: seed || 'MERIDIAN-7',
     size,
@@ -945,11 +958,9 @@ export function generateGalaxy(
         id: 'log_init_1',
         day: 1,
         type: 'travel',
-        message: `Commissioned Captain ${player.captainName} as ${
-          licenseDef?.jobName ?? startingLicense
-        } (${licenseDef?.name ?? `${startingLicense} License`}) aboard ${
-          player.ship.customName
-        } at ${startSystem.name} with ${startingCredits.toLocaleString()} cr.`,
+        message: `Commissioned Captain ${player.captainName} (Unlicensed Free Trader) aboard ${player.ship.customName} (${shipDef.name}) at ${
+          startSystem.name
+        } with ${startingCredits.toLocaleString()} cr.${charterNote}`,
       },
     ],
   };

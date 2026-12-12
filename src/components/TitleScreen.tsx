@@ -6,11 +6,10 @@ import {
   AlertTriangle,
   X,
 } from 'lucide-react';
-import { JOB_LICENSES, SHIP_CLASSES } from '../data/commodities';
+import { SHIP_CLASSES } from '../data/commodities';
 import {
   Difficulty,
   GalaxySize,
-  JobLicense,
   SaveSlotId,
   SaveSlotSummary,
 } from '../types/game';
@@ -36,7 +35,7 @@ interface TitleScreenProps {
     size: GalaxySize;
     difficulty: Difficulty;
     startingShipId: string;
-    startingLicense: JobLicense;
+    mortgagePrincipal: number;
   }) => void;
   onContinueSlot: (slotId: SaveSlotId) => void;
   onDeleteSlot: (slotId: SaveSlotId) => void;
@@ -118,7 +117,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
     size: GalaxySize;
     difficulty: Difficulty;
     startingShipId: string;
-    startingLicense: JobLicense;
+    mortgagePrincipal: number;
   } | null>(null);
   const [confirmDeleteSlot, setConfirmDeleteSlot] = useState<SaveSlotId | null>(null);
 
@@ -266,30 +265,15 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               setActiveModal('NONE');
             }}
             onStartGame={(config) => {
-              const matchedJob =
-                JOB_LICENSES.find(
-                  (l) => l.jobName.toLowerCase() === config.job.title.toLowerCase()
-                ) ?? JOB_LICENSES[0];
-
-              const normalizedSize: GalaxySize =
-                config.galaxyScale === 'vast' ? 'Vast' : 'Standard';
-
-              const normalizedDifficulty: Difficulty =
-                config.difficulty === 'frontier'
-                  ? 'Frontier'
-                  : config.difficulty === 'ironclad'
-                  ? 'Ironclad'
-                  : 'Tycoon';
-
               const nextConfig = {
                 targetSlotId,
                 captainName: config.captainName,
                 shipName: config.shipName,
                 seed: config.seed,
-                size: normalizedSize,
-                difficulty: normalizedDifficulty,
-                startingShipId: matchedJob.startingShipId,
-                startingLicense: matchedJob.id,
+                size: config.size,
+                difficulty: config.difficulty,
+                startingShipId: config.startingShipId,
+                mortgagePrincipal: config.mortgagePrincipal,
               };
 
               if (slotSummaries[targetSlotId]) {

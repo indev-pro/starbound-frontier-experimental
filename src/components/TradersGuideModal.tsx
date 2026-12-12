@@ -208,19 +208,18 @@ export const TradersGuideModal: React.FC<TradersGuideModalProps> = ({ onClose })
             <>
               <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] space-y-1.5">
                 <h4 className="font-semibold text-zinc-100">
-                  1. Starting Careers, Licenses &amp; Contract Charters
+                  1. Free-Trader Launch, Guild Licenses &amp; Contracts
                 </h4>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Your starting career assigns both your opening license and matching vessel:{' '}
-                  <span className="text-zinc-200 font-medium">Merchant</span> starts with the
-                  Freight / Cargo License and <span className="text-zinc-200">Mule Cargo Ship</span>{' '}
-                  (60t hold); <span className="text-zinc-200 font-medium">Taxi</span> starts with the
-                  Passenger Taxi License and <span className="text-zinc-200">Heron Shuttle</span> (8
-                  berths); <span className="text-zinc-200 font-medium">Courier</span> starts with the
-                  Courier Dispatch License and <span className="text-zinc-200">Sparrow Courier</span>{' '}
-                  (low fuel draw). You can hold up to{' '}
-                  <span className="font-mono text-zinc-200">4</span> active charters at once and buy
-                  the remaining licenses on Spaceport Contract boards—including high-reward{' '}
+                  New captains launch as independent free traders with full{' '}
+                  <span className="text-emerald-400 font-medium">Station Market</span> access
+                  but no starting Guild Job License. Commercial contracts remain locked until you
+                  purchase a license on any Spaceport Contracts board—
+                  <span className="text-zinc-200 font-medium">Courier Dispatch</span> (6,500 cr),{' '}
+                  <span className="text-zinc-200 font-medium">Passenger Taxi</span> (8,500 cr), or{' '}
+                  <span className="text-zinc-200 font-medium">Freight / Cargo</span> (12,000 cr). You
+                  can hold up to <span className="font-mono text-zinc-200">4</span> active charters
+                  at once, including high-reward{' '}
                   <span className="text-amber-400 font-medium">Diplomatic Courier</span> dispatches.
                 </p>
               </div>
@@ -425,11 +424,12 @@ export const TradersGuideModal: React.FC<TradersGuideModalProps> = ({ onClose })
                   2. Difficulty Modes &amp; Four-Slot Voyage Archive
                 </h4>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Choose <span className="text-zinc-200 font-medium">Frontier</span> (4,500 cr
-                  start, gentler encounters), <span className="text-zinc-200 font-medium">Tycoon</span>{' '}
-                  (3,000 cr start, balanced frontier), or{' '}
-                  <span className="text-zinc-200 font-medium">Ironclad</span> (1,800 cr start,
-                  heavier opposition) when launching a charter. All 4 independent save slots persist
+                  All captains start with <span className="font-mono text-amber-400">0 cr</span>{' '}
+                  personal funds and choose a Republic Bank loan package to finance their starting
+                  vessel. Select <span className="text-zinc-200 font-medium">Frontier</span>{' '}
+                  (gentler encounters), <span className="text-zinc-200 font-medium">Tycoon</span>{' '}
+                  (balanced frontier), or <span className="text-zinc-200 font-medium">Ironclad</span>{' '}
+                  (heavier opposition) when launching a charter. All 4 independent save slots persist
                   locally—including per-system mining cooldowns—and auto-save after every jump,
                   trade, mining run, craft, upgrade, contract, and encounter. Use{' '}
                   <span className="text-zinc-200 font-medium">Slots</span> in the Top Bar to copy

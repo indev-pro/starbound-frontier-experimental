@@ -164,6 +164,7 @@ function normalizePayload(raw: SaveGamePayload): SaveGamePayload {
 
   const player: PlayerState = {
     ...(cleanPlayer as unknown as PlayerState),
+    mortgage: raw.player.mortgage ?? null,
     activeContracts: (raw.player.activeContracts ?? []).map((c) => {
       const {
         factionId: _dropFacId,
@@ -189,10 +190,7 @@ function normalizePayload(raw: SaveGamePayload): SaveGamePayload {
       raw.player.warehouses && typeof raw.player.warehouses === 'object'
         ? raw.player.warehouses
         : {},
-    licenses:
-      Array.isArray(raw.player.licenses) && raw.player.licenses.length > 0
-        ? raw.player.licenses
-        : ['Cargo'],
+    licenses: Array.isArray(raw.player.licenses) ? raw.player.licenses : [],
     visitedSystemIds: Array.isArray(raw.player.visitedSystemIds)
       ? raw.player.visitedSystemIds
       : Object.keys(

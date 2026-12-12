@@ -372,12 +372,28 @@ export interface TradeRouteResult {
   destinationSecurity: SecurityLevel;
 }
 
+export interface ShipMortgageState {
+  active: boolean;
+  lenderName: string;
+  originalPrincipal: number;
+  principal: number;
+  dailyInterestRate: number;
+  minPrincipalRate: number;
+  minPrincipalFloor: number;
+  totalPaid: number;
+  totalInterestPaid: number;
+  totalPrincipalPaid: number;
+  missedPayments: number;
+  charteredDay: number;
+}
+
 export interface PlayerState {
   captainName: string;
   credits: number;
   bankBalance?: number;
   bankInterestEarned?: number;
   debt: number;
+  mortgage?: ShipMortgageState | null;
   syndicateDebt?: number;
   transponderJumps?: number;
   netProfit: number;

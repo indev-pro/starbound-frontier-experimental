@@ -7,7 +7,7 @@ import {
   EyeOff,
   Flame,
   Landmark,
-  Navigation,
+  Lock,
   Pickaxe,
   Radio,
   ScrollText,
@@ -116,6 +116,7 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
     40
   );
 
+  const hasAnyLicense = (player.licenses ?? []).length > 0;
   const spectral = SPECTRAL_COLORS[system.spectralClass] ?? { core: '#d97706', glow: '#f59e0b' };
   const underworldFront = getUnderworldFrontInfo(
     system,
@@ -260,19 +261,19 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-3 z-50 flex justify-center px-3 sm:px-6 pointer-events-none">
+    <div className="fixed inset-x-0 bottom-[96px] z-50 flex justify-center px-4 sm:px-6 pointer-events-none">
       <div
-        className={`pointer-events-auto relative w-full max-w-[1020px] transition-all duration-300 ease-out ${
+        className={`pointer-events-auto relative w-full max-w-[min(940px,calc((100vh-228px)*1.95))] transition-all duration-300 ease-out ${
           openAnim ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'
         }`}
       >
-        <div className="relative w-full aspect-[16/8.2] min-h-[360px] mb-8">
-          <div className="relative w-full h-full rounded-[40px] bg-[#000000]/82 backdrop-blur-[6px] overflow-hidden shadow-[0_0_28px_rgba(6,182,212,0.18),inset_0_0_24px_rgba(6,182,212,0.1)]">
+        <div className="relative w-full aspect-[16/8.2] min-h-[320px]">
+          <div className="relative w-full h-full rounded-[34px] bg-[#000000]/82 backdrop-blur-[6px] overflow-hidden shadow-[0_0_28px_rgba(6,182,212,0.18),inset_0_0_24px_rgba(6,182,212,0.1)]">
             
             {/* Open holo layout with safe padding inside the frame */}
-            <div className="relative z-10 h-full grid grid-cols-12 gap-3 px-8 py-7 overflow-hidden">
+            <div className="relative z-10 h-full grid grid-cols-12 gap-2.5 sm:gap-3 px-6 sm:px-8 py-5 sm:py-6 overflow-hidden">
               {/* Left System Info & Node Actions */}
-              <div className="col-span-5 rounded-[8px] bg-[#000000]/55 border border-cyan-500/20 p-3 flex flex-col justify-between gap-2 overflow-y-auto">
+              <div className="col-span-5 rounded-[8px] bg-[#000000]/55 border border-cyan-500/20 p-2.5 sm:p-3 flex flex-col justify-between gap-1.5 overflow-y-auto">
                 <div className="space-y-1.5">
                   <div className="text-[10px] text-cyan-200/80 flex flex-wrap items-center gap-1.5">
                     <span
@@ -361,10 +362,20 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                       <button
                         type="button"
                         onClick={() => triggerAction('Contracts', onOpenContracts)}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-cyan-950/45 hover:bg-cyan-900/55 border border-cyan-500/35 hover:border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.08)] transition-colors cursor-pointer"
+                        title={
+                          hasAnyLicense
+                            ? 'Open Contracts & Guild Licenses'
+                            : 'Contracts locked until a Guild License is purchased — click to view licenses'
+                        }
+                        className="flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-cyan-950/45 hover:bg-cyan-900/55 border border-cyan-500/35 hover:border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.08)] transition-colors cursor-pointer"
                       >
-                        <ScrollText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="truncate">Contracts</span>
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <ScrollText className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                          <span className="truncate">Contracts</span>
+                        </span>
+                        {!hasAnyLicense && (
+                          <Lock className="w-3 h-3 text-amber-400 shrink-0" />
+                        )}
                       </button>
                       <button
                         type="button"
@@ -482,8 +493,8 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                   aria-hidden="true"
                   className={`pointer-events-none absolute rounded-full border border-cyan-400/15 shadow-[0_0_24px_rgba(34,211,238,0.08)] ${
                     hasMiningCluster
-                      ? 'w-52 h-52 sm:w-60 sm:h-60 -translate-x-2 -translate-y-4'
-                      : 'w-60 h-60 sm:w-72 sm:h-72 -translate-x-4 -translate-y-3'
+                      ? 'w-44 h-44 md:w-52 md:h-52 -translate-x-2 -translate-y-4'
+                      : 'w-56 h-56 md:w-64 md:h-64 -translate-x-4 -translate-y-3'
                   }`}
                 />
 
@@ -506,16 +517,16 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                       onError={() => breakImg('planet')}
                       className={`object-contain rounded-full drop-shadow-[0_0_18px_rgba(34,211,238,0.25)] group-hover:scale-105 transition-transform ${
                         hasMiningCluster
-                          ? 'w-36 h-36 sm:w-44 sm:h-44'
-                          : 'w-40 h-40 sm:w-48 sm:h-48'
+                          ? 'w-32 h-32 md:w-40 md:h-40'
+                          : 'w-36 h-36 md:w-44 md:h-44'
                       }`}
                     />
                   ) : (
                     <div
                       className={`rounded-full border border-cyan-500/40 ${
                         hasMiningCluster
-                          ? 'w-36 h-36 sm:w-44 sm:h-44'
-                          : 'w-40 h-40 sm:w-48 sm:h-48'
+                          ? 'w-32 h-32 md:w-40 md:h-40'
+                          : 'w-36 h-36 md:w-44 md:h-44'
                       }`}
                       style={{
                         background: `radial-gradient(circle at 30% 30%, ${spectral.core}, #0B0F17 75%)`,
@@ -541,8 +552,8 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                   }}
                   className={`absolute z-20 flex flex-col items-center cursor-pointer group ${
                     hasMiningCluster
-                      ? 'bottom-2 right-1 sm:bottom-3 sm:right-2'
-                      : 'bottom-3 right-4 sm:bottom-5 sm:right-8'
+                      ? 'bottom-1 right-1 sm:bottom-2 sm:right-2'
+                      : 'bottom-2 right-3 sm:bottom-4 sm:right-7'
                   }`}
                 >
                   {!imgBroken.station && stationSrc ? (
@@ -552,8 +563,8 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                       onError={() => breakImg('station')}
                       className={`object-contain drop-shadow-[0_0_14px_rgba(34,211,238,0.3)] group-hover:scale-105 transition-transform ${
                         hasMiningCluster
-                          ? 'w-24 h-16 sm:w-28 sm:h-20'
-                          : 'w-28 h-20 sm:w-32 sm:h-24'
+                          ? 'w-20 h-14 md:w-24 md:h-16'
+                          : 'w-24 h-16 md:w-28 md:h-20'
                       }`}
                     />
                   ) : (
@@ -618,27 +629,12 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
               aria-hidden="true"
               onError={() => breakImg('frame')}
               style={{
-                transform: 'translate(0%, 2%) scale(1.04, 1.08)',
+                transform: 'translate(0%, 1%) scale(1.03, 1.05)',
                 transformOrigin: 'center center',
               }}
               className="pointer-events-none absolute inset-0 z-30 w-full h-full object-fill select-none drop-shadow-[0_0_12px_rgba(34,211,238,0.35)]"
             />
           )}
-        </div>
-
-        {/* Bottom Bar: Close */}
-        <div className="relative z-40 px-3.5 py-2 rounded-[10px] bg-[#0B0F17]/90 backdrop-blur-[10px] border border-cyan-500/35 shadow-[0_0_16px_rgba(6,182,212,0.12)] flex items-center justify-end text-xs">
-          <button
-            type="button"
-            onClick={() => {
-              soundFX.playClick();
-              onDepart();
-            }}
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold shadow-[0_0_12px_rgba(251,191,36,0.35)] cursor-pointer"
-          >
-            <Navigation className="w-3.5 h-3.5" />
-            <span>Close</span>
-          </button>
         </div>
       </div>
     </div>

@@ -1,10 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Map,
-  Store,
   LogOut,
   Compass,
-  Anchor,
   BookOpen,
   Save,
   Menu,
@@ -13,17 +10,13 @@ import {
   XCircle,
   Settings,
 } from 'lucide-react';
-import { ActiveTab, SaveSlotId, StarSystem } from '../types/game';
+import { SaveSlotId, StarSystem } from '../types/game';
 import { formatSlotLabel } from '../utils/saveSlots';
 import { soundFX } from '../utils/sound';
 import { useRightClickBack } from '../utils/rightClickBack';
 import { SettingsModal } from './SettingsModal';
 
 interface TopBarProps {
-  activeTab: ActiveTab;
-  onSelectTab: (tab: ActiveTab) => void;
-  isLandingOpen: boolean;
-  onOpenSpaceport: () => void;
   currentSystem: StarSystem;
   onQuickSave: () => void;
   onExitToTitle: () => void;
@@ -31,14 +24,9 @@ interface TopBarProps {
   onOpenGuide: () => void;
   onOpenSaveSlots: () => void;
   activeSlotId: SaveSlotId;
-  activeContractCount: number;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
-  activeTab,
-  onSelectTab,
-  isLandingOpen,
-  onOpenSpaceport,
   currentSystem,
   onQuickSave,
   onExitToTitle,
@@ -46,7 +34,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   onOpenGuide,
   onOpenSaveSlots,
   activeSlotId,
-  activeContractCount,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -65,8 +52,6 @@ export const TopBar: React.FC<TopBarProps> = ({
     },
     90
   );
-
-  const isBlockaded = currentSystem.activeEvent?.type === 'Pirate Blockade';
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -98,69 +83,6 @@ export const TopBar: React.FC<TopBarProps> = ({
           {currentSystem.name}
         </span>
       </div>
-
-      {/* Zone 2: Navigation Tabs (Station · Galaxy · Market) */}
-      <nav className="flex items-center gap-1 p-1 bg-[#0E0E10] border border-[#242428] rounded-[12px] overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => {
-            soundFX.playClick();
-            onOpenSpaceport();
-          }}
-          title="Open Station Spaceport"
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            isLandingOpen
-              ? 'bg-[#161618] text-zinc-50'
-              : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#161618]'
-          }`}
-        >
-          <Anchor className="w-4 h-4 text-amber-400 shrink-0" />
-          <span>Station</span>
-          {activeContractCount > 0 && (
-            <span className="ml-0.5 text-[11px] font-mono text-amber-400 tabular-nums">
-              ({activeContractCount})
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundFX.playClick();
-            onSelectTab('GALAXY_MAP');
-          }}
-          title="Open Galaxy Map"
-          className={`inline-flex items-center gap-2 px-4 py-1.5 text-[13px] font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            !isLandingOpen && activeTab === 'GALAXY_MAP'
-              ? 'bg-[#161618] text-zinc-50'
-              : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#161618]'
-          }`}
-        >
-          <Map className="w-[18px] h-[18px] text-sky-400 shrink-0" />
-          <span>Galaxy</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            soundFX.playClick();
-            onSelectTab('MARKET');
-          }}
-          title={isBlockaded ? 'Market Closed (Blockade)' : 'Open Station Market'}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
-            !isLandingOpen && activeTab === 'MARKET'
-              ? 'bg-[#161618] text-zinc-50'
-              : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#161618]'
-          }`}
-        >
-          <Store
-            className={`w-4 h-4 shrink-0 ${
-              isBlockaded ? 'text-rose-400' : 'text-emerald-400'
-            }`}
-          />
-          <span>{isBlockaded ? 'Market (Closed)' : 'Market'}</span>
-        </button>
-      </nav>
 
       {/* Zone 3: Active Slot Indicator & System Menu Dropdown */}
       <div className="flex items-center gap-2 shrink-0">

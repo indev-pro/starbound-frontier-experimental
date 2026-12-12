@@ -10,6 +10,11 @@ import {
   TrendingUp,
   AlertTriangle,
 } from 'lucide-react';
+import {
+  computeMortgageDailyBreakdown,
+  getPlayerMortgageBreakdown,
+  getTotalCentralBankObligation,
+} from '../engine/economyEngine';
 import { PlayerState, StarSystem } from '../types/game';
 import { soundFX } from '../utils/sound';
 
@@ -18,6 +23,7 @@ interface BankPanelProps {
   player: PlayerState;
   onTakeLoan: (amount: number, repayment: number) => void;
   onRepayDebt: (amount: number) => void;
+  onPayMortgagePrincipal: (amount: number) => void;
   onBankDeposit: (amount: number) => void;
   onBankWithdraw: (amount: number) => void;
 }
@@ -36,17 +42,21 @@ export const BankPanel: React.FC<BankPanelProps> = ({
   player,
   onTakeLoan,
   onRepayDebt,
+  onPayMortgagePrincipal,
   onBankDeposit,
   onBankWithdraw,
 }) => {
   const debt = player.debt ?? 0;
+  const mortgage = player.mortgage;
+  const mortgageBreakdown = getPlayerMortgageBreakdown(player);
+  const totalBankObligation = getTotalCentralBankObligation(player);
   const syndicateDebt = player.syndicateDebt ?? 0;
   const bankBalance = player.bankBalance ?? 0;
   const interestEarned = player.bankInterestEarned ?? 0;
   const creditLimit = 500000;
   const availableCredit = Math.max(0, creditLimit - debt);
 
-  const isPrime = debt === 0;
+  const isPrime = totalBankObligation === 0;
   const dailyRate = isPrime ? 0.015 : 0.008;
   const dailyRateLabel = isPrime
     ? '1.5% / day (Prime)'
@@ -54,10 +64,24 @@ export const BankPanel: React.FC<BankPanelProps> = ({
 
   const [vaultMode, setVaultMode] = useState<'deposit' | 'withdraw'>('deposit');
   const [amountInput, setAmountInput] = useState<string>('1000');
+  const [mortgagePayInput, setMortgagePayInput] = useState<string>('1000');
 
   const maxVaultAmount = vaultMode === 'deposit' ? player.credits : bankBalance;
   const parsedAmount = Math.max(0, Math.floor(Number(amountInput) || 0));
   const clampedAmount = Math.min(parsedAmount, maxVaultAmount);
+
+  const maxMortgagePay = Math.min(player.credits, mortgageBreakdown.principal);
+  const parsedMortgagePay = Math.max(0, Math.floor(Number(mortgagePayInput) || 0));
+  const clampedMortgagePay = Math.min(parsedMortgagePay, maxMortgagePay);
+  const projectedMortgageAfterPay = useMemo(() => {
+    const nextPrincipal = Math.max(0, mortgageBreakdown.principal - clampedMortgagePay);
+    return computeMortgageDailyBreakdown(
+      nextPrincipal,
+      mortgage?.dailyInterestRate,
+      mortgage?.minPrincipalRate,
+      mortgage?.minPrincipalFloor
+    );
+  }, [mortgageBreakdown.principal, clampedMortgagePay, mortgage]);
 
   const projectedBalance = useMemo(() => {
     if (vaultMode === 'deposit') return bankBalance + clampedAmount;
@@ -190,17 +214,19 @@ export const BankPanel: React.FC<BankPanelProps> = ({
           <div className="py-[14px] px-4">
             <div className="text-xs text-zinc-400 flex items-center gap-1.5">
               <CreditCard className="w-3.5 h-3.5 text-rose-400" />
-              <span>Active Debt</span>
+              <span>Bank Obligations</span>
             </div>
             <div
               className={`text-lg font-bold font-mono tabular-nums mt-1 ${
-                debt > 0 ? 'text-rose-400' : 'text-zinc-200'
+                totalBankObligation > 0 ? 'text-rose-400' : 'text-zinc-200'
               }`}
             >
-              {debt.toLocaleString()} cr
+              {totalBankObligation.toLocaleString()} cr
             </div>
             <div className="text-[11px] text-zinc-500 mt-0.5 font-mono tabular-nums">
-              Credit left: {availableCredit.toLocaleString()} cr
+              {mortgageBreakdown.active
+                ? `Mortgage ${mortgageBreakdown.principal.toLocaleString()} · Loans ${debt.toLocaleString()}`
+                : `Credit left: ${availableCredit.toLocaleString()} cr`}
             </div>
           </div>
         </div>
@@ -358,9 +384,134 @@ export const BankPanel: React.FC<BankPanelProps> = ({
             </div>
           </div>
 
-          {/* Right: Credit Lines & Debt Repayment */}
-          <div className="lg:col-span-6 flex flex-col min-h-0 gap-4">
-            <div className="flex-1 min-h-0 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col gap-3">
+          {/* Right: Ship Mortgage, Credit Lines & Debt Repayment */}
+          <div className="lg:col-span-6 flex flex-col min-h-0 gap-4 overflow-y-auto pr-1">
+            {/* Republic Charter Mortgage Card */}
+            {mortgageBreakdown.active && (
+              <div className="shrink-0 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
+                      <Landmark className="w-4 h-4 text-amber-400" />
+                      <span>Ship Charter Mortgage</span>
+                    </h2>
+                    <p className="text-[11px] text-zinc-400 mt-0.5">
+                      0.4% daily interest auto-deducted every Day tick. Extra principal payments immediately cut tomorrow&apos;s interest bite.
+                    </p>
+                  </div>
+                  <div className="text-right font-mono tabular-nums">
+                    <div className="text-xs text-zinc-400">Remaining Principal</div>
+                    <div className="text-base font-bold text-rose-400">
+                      {mortgageBreakdown.principal.toLocaleString()} cr
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 py-2.5 px-3 rounded-[10px] bg-[#0E0E10] border border-[#242428] text-xs font-mono tabular-nums">
+                  <div>
+                    <div className="font-sans text-[11px] text-zinc-500">Tomorrow Interest</div>
+                    <div className="text-rose-400 font-semibold mt-0.5">
+                      {mortgageBreakdown.dailyInterest.toLocaleString()} cr
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-sans text-[11px] text-zinc-500">Principal Slice</div>
+                    <div className="text-emerald-400 font-semibold mt-0.5">
+                      {mortgageBreakdown.scheduledPrincipal.toLocaleString()} cr
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-sans text-[11px] text-zinc-500">Midnight Draft</div>
+                    <div className="text-amber-400 font-bold mt-0.5">
+                      {mortgageBreakdown.minDailyPayment.toLocaleString()} cr/d
+                    </div>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (clampedMortgagePay <= 0) return;
+                    soundFX.playTrade();
+                    onPayMortgagePrincipal(clampedMortgagePay);
+                  }}
+                  className="space-y-2.5"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <label htmlFor="mortgage-principal-pay" className="text-zinc-300 font-medium">
+                      Pay Extra Principal
+                    </label>
+                    <span className="font-mono tabular-nums text-zinc-400">
+                      Max: {maxMortgagePay.toLocaleString()} cr
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <input
+                      id="mortgage-principal-pay"
+                      type="number"
+                      min={0}
+                      max={maxMortgagePay}
+                      value={mortgagePayInput}
+                      onChange={(e) => setMortgagePayInput(e.target.value)}
+                      className="flex-1 px-3 py-2 text-sm font-mono tabular-nums bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 focus:outline-none focus:border-amber-400"
+                      placeholder="0"
+                    />
+                    <button
+                      type="submit"
+                      disabled={clampedMortgagePay <= 0}
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                    >
+                      <ArrowDownRight className="w-3.5 h-3.5" />
+                      <span>
+                        Pay {clampedMortgagePay > 0 ? `${clampedMortgagePay.toLocaleString()} cr` : 'Principal'}
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {[
+                      { label: '500', val: 500 },
+                      { label: '1,000', val: 1000 },
+                      { label: '5,000', val: 5000 },
+                      { label: '50%', val: Math.floor(maxMortgagePay * 0.5) },
+                      { label: 'Pay Off', val: maxMortgagePay },
+                    ].map((preset) => (
+                      <button
+                        key={preset.label}
+                        type="button"
+                        disabled={maxMortgagePay <= 0}
+                        onClick={() => {
+                          soundFX.playClick();
+                          setMortgagePayInput(
+                            String(Math.max(0, Math.min(maxMortgagePay, Math.floor(preset.val))))
+                          );
+                        }}
+                        className="py-1.5 text-[11px] font-mono tabular-nums rounded-md bg-[#0E0E10] border border-[#242428] text-zinc-300 hover:bg-[#161618] hover:text-zinc-100 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {clampedMortgagePay > 0 && (
+                    <div className="text-[11px] font-mono tabular-nums text-emerald-400">
+                      Tomorrow&apos;s interest drops: {mortgageBreakdown.dailyInterest.toLocaleString()} →{' '}
+                      {projectedMortgageAfterPay.dailyInterest.toLocaleString()} cr/day (
+                      {projectedMortgageAfterPay.principal === 0
+                        ? 'Mortgage Paid Off!'
+                        : `-${Math.max(
+                            0,
+                            mortgageBreakdown.dailyInterest - projectedMortgageAfterPay.dailyInterest
+                          ).toLocaleString()} cr/day`}
+                      )
+                    </div>
+                  )}
+                </form>
+              </div>
+            )}
+
+            <div className="bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col gap-3">
               <div className="shrink-0">
                 <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                   <Landmark className="w-4 h-4 text-amber-400" />
@@ -372,7 +523,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                 </p>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5">
+              <div className="space-y-2.5">
                 {loanOffers.map((offer) => {
                   const canBorrow = debt + offer.repay <= creditLimit;
                   return (
@@ -404,7 +555,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                           soundFX.playTrade();
                           onTakeLoan(offer.amount, offer.repay);
                         }}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-zinc-100 hover:bg-[#0E0E10] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-zinc-100 hover:bg-[#0E0E10] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <ArrowUpRight className="w-3.5 h-3.5 text-amber-400" />
                         <span>Borrow {offer.amount.toLocaleString()}</span>
@@ -420,7 +571,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                  <span>Debt Repayment</span>
+                  <span>Credit Line Repayment</span>
                 </h3>
                 <span className="text-xs font-mono tabular-nums text-zinc-400">
                   Capacity: {availableCredit.toLocaleString()} cr
@@ -464,13 +615,15 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                   >
                     <ArrowDownRight className="w-3.5 h-3.5" />
                     <span>
-                      Repay All Debt ({Math.min(debt, player.credits).toLocaleString()} cr)
+                      Repay All Credit Loans ({Math.min(debt, player.credits).toLocaleString()} cr)
                     </span>
                   </button>
                 </div>
               ) : (
                 <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] text-xs text-zinc-400">
-                  Zero outstanding debt. Your Savings Vault earns the full 1.5% daily Prime rate.
+                  {mortgageBreakdown.active
+                    ? 'No Credit Line loans active. Clear your Ship Charter Mortgage above to unlock the 1.5% Prime Vault rate.'
+                    : 'Zero outstanding debt. Your Savings Vault earns the full 1.5% daily Prime rate.'}
                 </div>
               )}
 

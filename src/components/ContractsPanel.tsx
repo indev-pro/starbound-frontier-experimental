@@ -7,6 +7,7 @@ import {
   Lock,
   BadgeCheck,
   Users,
+  Store,
 } from 'lucide-react';
 import {
   COMMODITY_MAP,
@@ -33,6 +34,7 @@ interface ContractsPanelProps {
   onCompleteContract: (contractId: string) => void;
   onBuyLicense: (license: JobLicense) => void;
   onPlotSystem: (systemId: string) => void;
+  onOpenMarket?: () => void;
 }
 
 function resolveRequiredLicense(ctr: Contract): JobLicense {
@@ -53,6 +55,7 @@ export const ContractsPanel: React.FC<ContractsPanelProps> = ({
   onCompleteContract,
   onBuyLicense,
   onPlotSystem,
+  onOpenMarket,
 }) => {
   const [dispatchFilter, setDispatchFilter] = useState<DispatchFilter>('All');
 
@@ -60,7 +63,8 @@ export const ContractsPanel: React.FC<ContractsPanelProps> = ({
   const activeContracts = player.activeContracts.filter(
     (c) => c.status === 'Active'
   );
-  const ownedLicenses = player.licenses ?? ['Cargo'];
+  const ownedLicenses = player.licenses ?? [];
+  const hasAnyLicense = ownedLicenses.length > 0;
   const passengersUsed = getPassengersUsed(player.activeContracts);
   const freeBerths = Math.max(0, shipStats.passengerCapacity - passengersUsed);
   const freeCargo = Math.max(0, shipStats.cargoCapacity - shipStats.cargoUsed);
@@ -114,13 +118,34 @@ export const ContractsPanel: React.FC<ContractsPanelProps> = ({
 
         {/* Job License Registry */}
         <section className="shrink-0 space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-zinc-200">
-              Guild Job Licenses
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold text-zinc-200 inline-flex items-center gap-2">
+              <span>Guild Job Licenses</span>
+              {!hasAnyLicense && (
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-400">
+                  <Lock className="w-3 h-3" />
+                  Contracts Locked Until Purchased
+                </span>
+              )}
             </h2>
-            <span className="text-xs text-zinc-500">
-              Contracts require matching active job licenses
-            </span>
+            <div className="flex items-center gap-3">
+              {!hasAnyLicense && onOpenMarket && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundFX.playClick();
+                    onOpenMarket();
+                  }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] text-amber-300 hover:border-amber-400/60 transition-colors cursor-pointer"
+                >
+                  <Store className="w-3.5 h-3.5" />
+                  <span>Trade on Market</span>
+                </button>
+              )}
+              <span className="text-xs text-zinc-500 hidden sm:inline">
+                Contracts require matching active job licenses
+              </span>
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -189,9 +214,10 @@ export const ContractsPanel: React.FC<ContractsPanelProps> = ({
               </h2>
 
               {activeContracts.length === 0 ? (
-                <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 text-xs text-zinc-500">
-                  No active contracts. Accept charters matching your licenses from the
-                  station board.
+                <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 text-xs text-zinc-400 leading-relaxed">
+                  {hasAnyLicense
+                    ? 'No active contracts. Accept charters matching your licenses from the station board.'
+                    : 'Contracts are currently locked. Station Markets remain open for trading—purchase any Guild Job License above to unlock contract charters.'}
                 </div>
               ) : (
                 <div className="flex-1 min-h-0 overflow-y-auto bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-2.5">

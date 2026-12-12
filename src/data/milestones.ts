@@ -168,7 +168,7 @@ export const MILESTONES: MilestoneDef[] = [
     captainTitle: 'Triple-Charter Ace',
     description: 'Hold all three commercial guild licenses: Cargo, Taxi, and Courier.',
     evaluate: (player) => {
-      const count = (player.licenses ?? ['Cargo']).length;
+      const count = (player.licenses ?? []).length;
       return {
         current: Math.min(3, count),
         target: 3,

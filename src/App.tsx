@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Compass } from 'lucide-react';
 import {
   COMMODITY_MAP,
   JOB_LICENSES,
@@ -8,7 +9,10 @@ import {
 } from './data/commodities';
 import {
   advanceEconomyDays,
+  applyMortgagePrincipalPayment,
+  computeMortgageDailyBreakdown,
   createPirateBlockadeEncounter,
+  createRepublicCharterMortgage,
   depositToWarehouse,
   extractFromMiningCluster,
   generateTravelEncounter,
@@ -35,7 +39,6 @@ import {
   applyMilestoneEvaluation,
 } from './data/milestones';
 import {
-  ActiveTab,
   CombatActionType,
   CombatState,
   CombatSubsystem,
@@ -76,10 +79,13 @@ import { PlayerStatusBar } from './components/PlayerStatusBar';
 import { PlayerInfoModal, ProfileTab } from './components/PlayerInfoModal';
 import { SystemLandingModal } from './components/SystemLandingModalnew';
 import { SpaceportFacilityModal } from './components/SpaceportFacilityModal';
+import { BottomWireTicker } from './components/BottomWireTicker';
 import { TradersGuideModal } from './components/TradersGuideModal';
 import { SaveSlotsModal } from './components/SaveSlotsModal';
 import { StarfieldBackground } from './components/StarfieldBackground';
 import { LoadingOverlay } from './components/LoadingOverlay';
+
+type BottomDrawerMode = 'system' | 'facility' | 'market' | null;
 
 function initSlotSummaries(): Record<SaveSlotId, SaveSlotSummary | null> {
   migrateLegacySaveIfNeeded();
@@ -88,7 +94,7 @@ function initSlotSummaries(): Record<SaveSlotId, SaveSlotSummary | null> {
 
 export default function App() {
   const [screen, setScreen] = useState<GameScreen>('TITLE_MENU');
-  const [activeTab, setActiveTab] = useState<ActiveTab>('GALAXY_MAP');
+  const [drawerMode, setDrawerMode] = useState<BottomDrawerMode>(null);
   const [slotSummaries, setSlotSummaries] = useState<
     Record<SaveSlotId, SaveSlotSummary | null>
   >(() => initSlotSummaries());
@@ -102,7 +108,6 @@ export default function App() {
   const [selectedSystemId, setSelectedSystemId] = useState<string>('sys_0');
   const [showPlayerInfo, setShowPlayerInfo] = useState(false);
   const [playerInfoTab, setPlayerInfoTab] = useState<ProfileTab>('VESSEL');
-  const [showLanding, setShowLanding] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [showSaveSlots, setShowSaveSlots] = useState(false);
   const [landingSubTab, setLandingSubTab] = useState<LandingTab>('OVERVIEW');
@@ -225,20 +230,30 @@ export default function App() {
     size: GalaxySize;
     difficulty: Difficulty;
     startingShipId: string;
-    startingLicense: JobLicense;
+    mortgagePrincipal: number;
   }) => {
     runTransition(
       'Charting New Sector',
       `${config.captainName || 'Captain'} · ${formatSlotLabel(config.targetSlotId)}`,
       () => {
+        const chosenShip =
+          SHIP_CLASSES.find((s) => s.id === config.startingShipId) ?? SHIP_CLASSES[0];
+        const cleanLoan = Math.max(5000, Math.round(config.mortgagePrincipal ?? 0));
+        const launchCredits = Math.max(0, cleanLoan - chosenShip.baseCost);
+        const mortgage = createRepublicCharterMortgage(cleanLoan, 1);
+        const breakdown = computeMortgageDailyBreakdown(cleanLoan);
+
         const { galaxy: newGalaxy, player: newPlayer } = generateGalaxy(
           config.seed,
           config.size,
           config.difficulty,
           config.captainName,
-          config.startingShipId,
-          config.startingLicense,
-          config.shipName
+          chosenShip.id,
+          config.shipName,
+          {
+            startingCredits: launchCredits,
+            mortgage,
+          }
         );
         const evaluated = applyMilestoneEvaluation(newPlayer, newGalaxy);
         skipNextAutoSaveRef.current = true;
@@ -246,7 +261,6 @@ export default function App() {
         setGalaxy(evaluated.galaxy);
         setPlayer(evaluated.player);
         setSelectedSystemId(evaluated.player.currentSystemId);
-        setActiveTab('GALAXY_MAP');
         setTravelAnim(null);
         setPendingEncounter(null);
         setShowPlayerInfo(false);
@@ -255,7 +269,7 @@ export default function App() {
         setShowGuide(false);
         setLandingSubTab('OVERVIEW');
         setPausedRoutePath([]);
-        setShowLanding(true);
+        setDrawerMode(null);
         setSessionKey((k) => k + 1);
         setScreen('PLAYING');
         const saved = saveGameToSlot(
@@ -270,13 +284,17 @@ export default function App() {
             [config.targetSlotId]: summary,
           }));
         }
-        const licDef = JOB_LICENSES.find((l) => l.id === config.startingLicense);
-        showNotice(
-          `Welcome aboard, ${evaluated.player.captainName} — ${
-            licDef?.jobName ?? config.startingLicense
-          } (${formatSlotLabel(config.targetSlotId)}).`,
-          'info'
-        );
+        if (cleanLoan > 0) {
+          showNotice(
+            `Charter signed aboard ${evaluated.player.ship.customName} — ${launchCredits.toLocaleString()} cr ready (${breakdown.minDailyPayment.toLocaleString()} cr/d midnight mortgage).`,
+            'good'
+          );
+        } else {
+          showNotice(
+            `Launched aboard ${evaluated.player.ship.customName} with ${launchCredits.toLocaleString()} cr (${formatSlotLabel(config.targetSlotId)}).`,
+            'info'
+          );
+        }
       }
     );
   };
@@ -293,7 +311,6 @@ export default function App() {
         setGalaxy(loaded.galaxy);
         setPlayer(loaded.player);
         setSelectedSystemId(loaded.player.currentSystemId);
-        setActiveTab('GALAXY_MAP');
         setTravelAnim(null);
         setPendingEncounter(null);
         setShowPlayerInfo(false);
@@ -302,7 +319,7 @@ export default function App() {
         setShowGuide(false);
         setLandingSubTab('OVERVIEW');
         setPausedRoutePath([]);
-        setShowLanding(false);
+        setDrawerMode(null);
         setNotice(null);
         setSessionKey((k) => k + 1);
         setScreen('PLAYING');
@@ -335,10 +352,9 @@ export default function App() {
           setShowSaveSlots(false);
           setShowPlayerInfo(false);
           setPlayerInfoTab('VESSEL');
-          setShowLanding(false);
+          setDrawerMode(null);
           setLandingSubTab('OVERVIEW');
           setPausedRoutePath([]);
-          setActiveTab('GALAXY_MAP');
           setSlotSummaries(listSlotSummaries());
           setScreen('TITLE_MENU');
         },
@@ -427,6 +443,9 @@ export default function App() {
       };
 
       const advanced = advanceEconomyDays(movedGalaxy, movedPlayer, jump.days);
+      const mortgageShortfall =
+        (advanced.player.mortgage?.missedPayments ?? 0) >
+        (currentPlayer.mortgage?.missedPayments ?? 0);
       setGalaxy(advanced.galaxy);
       setPlayer(advanced.player);
 
@@ -461,10 +480,17 @@ export default function App() {
         setSelectedSystemId(toId);
         if (getGameSettings().autoOpenSpaceport) {
           setLandingSubTab('OVERVIEW');
-          setShowLanding(true);
+          setDrawerMode('system');
         }
         soundFX.playSuccess();
-        showNotice(`Docked at ${toSys.name}.`, 'info');
+        if (mortgageShortfall) {
+          showNotice(
+            `Docked at ${toSys.name}. Alert: Mortgage auto-draft shortfall — unpaid interest capitalized.`,
+            'warn'
+          );
+        } else {
+          showNotice(`Docked at ${toSys.name}.`, 'info');
+        }
       }
     },
     [showNotice]
@@ -524,7 +550,7 @@ export default function App() {
       showNotice('Insufficient reactor fuel for this route.', 'warn');
       return;
     }
-    setShowLanding(false);
+    setDrawerMode(null);
     setShowPlayerInfo(false);
     soundFX.playJump();
     setTravelAnim({
@@ -802,7 +828,7 @@ export default function App() {
         setSelectedSystemId(nextPlayer.currentSystemId);
         if (getGameSettings().autoOpenSpaceport) {
           setLandingSubTab('OVERVIEW');
-          setShowLanding(true);
+          setDrawerMode('system');
         }
       }
       return;
@@ -959,7 +985,7 @@ export default function App() {
       setSelectedSystemId(player.currentSystemId);
       if (fromPort || getGameSettings().autoOpenSpaceport) {
         setLandingSubTab('OVERVIEW');
-        setShowLanding(true);
+        setDrawerMode('system');
       }
     }
   };
@@ -969,7 +995,7 @@ export default function App() {
     const sys = galaxy.systems[player.currentSystemId];
     if (!sys || sys.activeEvent?.type !== 'Pirate Blockade') return;
     soundFX.playAlert();
-    setShowLanding(false);
+    setDrawerMode(null);
     setPendingEncounter({
       encounter: createPirateBlockadeEncounter(sys, player, galaxy.day),
       remainingPath: [],
@@ -1581,7 +1607,7 @@ export default function App() {
         : contract.type === 'Courier'
         ? 'Courier'
         : 'Cargo');
-    const ownedLicenses = player.licenses ?? ['Cargo'];
+    const ownedLicenses = player.licenses ?? [];
     if (!ownedLicenses.includes(reqLicense)) {
       soundFX.playAlert();
       showNotice(`Requires ${reqLicense} License to accept this charter.`, 'warn');
@@ -1634,7 +1660,7 @@ export default function App() {
 
   const handleBuyLicense = (license: JobLicense) => {
     if (!player || !galaxy) return;
-    const owned = player.licenses ?? ['Cargo'];
+    const owned = player.licenses ?? [];
     if (owned.includes(license)) return;
     const def = JOB_LICENSES.find((l) => l.id === license);
     if (!def) return;
@@ -1821,6 +1847,34 @@ export default function App() {
       ],
     });
     showNotice(`Repaid ${pay.toLocaleString()} cr toward debt.`, 'good');
+  };
+
+  const handlePayMortgagePrincipal = (amount: number) => {
+    if (!player || !galaxy) return;
+    const res = applyMortgagePrincipalPayment(player, amount);
+    if (!res.ok) return;
+    setPlayer(res.player);
+    const interestDrop = Math.max(0, res.prevDailyInterest - res.nextDailyInterest);
+    setGalaxy({
+      ...galaxy,
+      logs: [
+        {
+          id: `mtg_pay_${Date.now()}`,
+          day: galaxy.day,
+          type: 'trade',
+          message: res.paidOff
+            ? `Paid final ${res.paid.toLocaleString()} cr principal — Republic Bank Charter Mortgage settled in full!`
+            : `Paid ${res.paid.toLocaleString()} cr toward Mortgage principal (Bal: ${res.remainingPrincipal.toLocaleString()} cr · Tomorrow's interest: ${res.nextDailyInterest.toLocaleString()} cr/day).`,
+        },
+        ...galaxy.logs.slice(0, 59),
+      ],
+    });
+    showNotice(
+      res.paidOff
+        ? 'Republic Bank Charter Mortgage paid off in full!'
+        : `Paid ${res.paid.toLocaleString()} cr principal — tomorrow's interest dropped -${interestDrop.toLocaleString()} cr/day.`,
+      'good'
+    );
   };
 
   const handleBankDeposit = (amount: number) => {
@@ -2028,10 +2082,9 @@ export default function App() {
                   () => {
                     const updated = deleteSaveSlot(activeSlotId);
                     setSlotSummaries(updated);
-                    setShowLanding(false);
+                    setDrawerMode(null);
                     setPendingEncounter(null);
                     setTravelAnim(null);
-                    setActiveTab('GALAXY_MAP');
                     setScreen('TITLE_MENU');
                   },
                   380
@@ -2045,306 +2098,331 @@ export default function App() {
         </div>
       ) : player && galaxy && shipStats && currentSystem ? (
         <div className="relative z-10 h-screen w-screen flex flex-col bg-transparent text-zinc-100 overflow-hidden">
-      <TopBar
-        activeTab={activeTab}
-        onSelectTab={(tab) => {
-          setShowLanding(false);
-          if (tab === 'MARKET') {
-            setMarketInitialSubTab('exchange');
-          }
-          setActiveTab(tab);
-        }}
-        isLandingOpen={showLanding}
-        onOpenSpaceport={() => {
-          setLandingSubTab('OVERVIEW');
-          setShowLanding(true);
-        }}
-        currentSystem={currentSystem}
-        onQuickSave={handleQuickSave}
-        onExitToTitle={() => handleExitToTitle(false)}
-        onSaveAndExit={() => handleExitToTitle(true)}
-        onOpenGuide={() => setShowGuide(true)}
-        onOpenSaveSlots={() => {
-          setSlotSummaries(listSlotSummaries());
-          setShowSaveSlots(true);
-        }}
-        activeSlotId={activeSlotId}
-        activeContractCount={activeContractsCount}
-      />
+          <TopBar
+            currentSystem={currentSystem}
+            onQuickSave={handleQuickSave}
+            onExitToTitle={() => handleExitToTitle(false)}
+            onSaveAndExit={() => handleExitToTitle(true)}
+            onOpenGuide={() => setShowGuide(true)}
+            onOpenSaveSlots={() => {
+              setSlotSummaries(listSlotSummaries());
+              setShowSaveSlots(true);
+            }}
+            activeSlotId={activeSlotId}
+          />
 
-      <PlayerStatusBar
-        player={player}
-        shipStats={shipStats}
-        currentSystem={currentSystem}
-        day={galaxy.day}
-        onOpenPlayerInfo={() => {
-          setPlayerInfoTab('VESSEL');
-          setShowPlayerInfo(true);
-        }}
-        onOpenInventory={() => {
-          setPlayerInfoTab('INVENTORY');
-          setShowPlayerInfo(true);
-        }}
-      />
-
-      <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
-        <GalaxyMapCanvas
-          key={sessionKey}
-          galaxy={galaxy}
-          player={player}
-          shipStats={shipStats}
-          selectedSystemId={selectedSystemId}
-          onSelectSystem={setSelectedSystemId}
-          onJumpToSystem={handleJumpToSystem}
-          onOpenMarket={() => {
-            setMarketInitialSubTab('exchange');
-            setShowLanding(false);
-            setActiveTab('MARKET');
-          }}
-          onOpenSpaceport={() => {
-            setLandingSubTab('OVERVIEW');
-            setShowLanding(true);
-          }}
-          onOpenContracts={() => {
-            setLandingSubTab('CONTRACTS');
-            setShowLanding(true);
-          }}
-          onOpenBlackMarket={() => {
-            setMarketInitialSubTab('offgrid');
-            setShowLanding(false);
-            setActiveTab('MARKET');
-          }}
-          travelAnim={travelAnim}
-        />
-
-        {activeTab === 'MARKET' && !showLanding && (
-          <MarketPanel
-            galaxy={galaxy}
-            system={currentSystem}
+          <PlayerStatusBar
             player={player}
             shipStats={shipStats}
-            initialSubTab={marketInitialSubTab}
-            onBuyCommodity={handleBuyCommodity}
-            onSellCommodity={handleSellCommodity}
-            onManufacture={handleManufacture}
-            onTakeSyndicateLoan={handleTakeSyndicateLoan}
-            onRepaySyndicateDebt={handleRepaySyndicateDebt}
-            onBuyTransponder={handleBuyTransponder}
-            onRentWarehouse={handleRentWarehouse}
-            onDepositWarehouse={handleDepositWarehouse}
-            onWithdrawWarehouse={handleWithdrawWarehouse}
-            onPlotSystem={(sysId) => {
-              setSelectedSystemId(sysId);
-              setShowLanding(false);
-              setActiveTab('GALAXY_MAP');
+            currentSystem={currentSystem}
+            day={galaxy.day}
+            onOpenPlayerInfo={() => {
+              setPlayerInfoTab('VESSEL');
+              setShowPlayerInfo(true);
             }}
-            onOpenShipyard={() => {
-              setLandingSubTab('SHIPYARD');
-              setShowLanding(true);
+            onOpenInventory={() => {
+              setPlayerInfoTab('INVENTORY');
+              setShowPlayerInfo(true);
             }}
-            onClose={() => setActiveTab('GALAXY_MAP')}
           />
-        )}
 
-        {/* System Landing / Spaceport Popup */}
-        {showLanding && !pendingEncounter && (() => {
-          const resolvedLandingTab: LandingTab =
-            landingSubTab === 'BANK' && !isBankAvailableAtSystem(currentSystem)
-              ? 'OVERVIEW'
-              : landingSubTab;
+          <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
+            <GalaxyMapCanvas
+              key={sessionKey}
+              galaxy={galaxy}
+              player={player}
+              shipStats={shipStats}
+              selectedSystemId={selectedSystemId}
+              onSelectSystem={setSelectedSystemId}
+              travelAnim={travelAnim}
+            />
 
-          if (resolvedLandingTab !== 'OVERVIEW') {
-            return (
-              <SpaceportFacilityModal
+            {/* Centered Command Dock (Blank Left · System Middle · Blank Right) + Centered Wire Ticker */}
+            {!pendingEncounter && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 flex flex-col items-center px-3 sm:px-6">
+                <nav
+                  aria-label="Command Dock"
+                  className="pointer-events-auto inline-flex items-center gap-1.5 px-2 py-1.5 rounded-[14px] bg-[#040810]/92 backdrop-blur-[10px] border border-cyan-500/35 shadow-[0_0_24px_rgba(6,182,212,0.18),inset_0_0_14px_rgba(6,182,212,0.06)]"
+                >
+                  <button
+                    type="button"
+                    disabled
+                    aria-label="Unassigned left dock slot"
+                    className="min-w-[88px] h-[30px] px-3.5 py-1.5 rounded-[10px] border border-cyan-500/20 bg-[#070E18]/55 cursor-default"
+                  >
+                    <span className="sr-only">Blank slot</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={Boolean(travelAnim)}
+                    onClick={() => {
+                      soundFX.playClick();
+                      setLandingSubTab('OVERVIEW');
+                      setDrawerMode((prev) =>
+                        prev === 'system' || prev === 'facility' ? null : 'system'
+                      );
+                    }}
+                    aria-pressed={drawerMode === 'system' || drawerMode === 'facility'}
+                    className={`inline-flex items-center justify-center gap-2 min-w-[104px] h-[30px] px-4 py-1.5 rounded-[10px] border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed ${
+                      drawerMode === 'system' || drawerMode === 'facility'
+                        ? 'bg-cyan-500/20 border-cyan-400/70 text-amber-300 shadow-[0_0_14px_rgba(34,211,238,0.22)]'
+                        : 'bg-[#070E18]/85 border-cyan-500/25 text-cyan-100/85 hover:border-cyan-400/50 hover:text-cyan-50 hover:bg-cyan-950/50'
+                    }`}
+                  >
+                    <Compass className="w-3.5 h-3.5 text-cyan-300" />
+                    <span>System</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled
+                    aria-label="Unassigned right dock slot"
+                    className="min-w-[88px] h-[30px] px-3.5 py-1.5 rounded-[10px] border border-cyan-500/20 bg-[#070E18]/55 cursor-default"
+                  >
+                    <span className="sr-only">Blank slot</span>
+                  </button>
+                </nav>
+
+                <div className="mt-1.5 flex justify-center w-full">
+                  <BottomWireTicker
+                    galaxy={galaxy}
+                    player={player}
+                    onSelectSystem={(sysId) => {
+                      setSelectedSystemId(sysId);
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {drawerMode === 'market' && !pendingEncounter && (
+              <MarketPanel
+                galaxy={galaxy}
+                system={currentSystem}
+                player={player}
+                shipStats={shipStats}
+                initialSubTab={marketInitialSubTab}
+                onBuyCommodity={handleBuyCommodity}
+                onSellCommodity={handleSellCommodity}
+                onManufacture={handleManufacture}
+                onTakeSyndicateLoan={handleTakeSyndicateLoan}
+                onRepaySyndicateDebt={handleRepaySyndicateDebt}
+                onBuyTransponder={handleBuyTransponder}
+                onRentWarehouse={handleRentWarehouse}
+                onDepositWarehouse={handleDepositWarehouse}
+                onWithdrawWarehouse={handleWithdrawWarehouse}
+                onPlotSystem={(sysId) => {
+                  setSelectedSystemId(sysId);
+                  setDrawerMode(null);
+                }}
+                onOpenShipyard={() => {
+                  setLandingSubTab('SHIPYARD');
+                  setDrawerMode('facility');
+                }}
+                onClose={() => setDrawerMode(null)}
+              />
+            )}
+
+            {drawerMode === 'facility' && !pendingEncounter && (() => {
+              const resolvedLandingTab: LandingTab =
+                landingSubTab === 'BANK' && !isBankAvailableAtSystem(currentSystem)
+                  ? 'OVERVIEW'
+                  : landingSubTab;
+
+              if (resolvedLandingTab !== 'OVERVIEW') {
+                return (
+                  <SpaceportFacilityModal
+                    galaxy={galaxy}
+                    player={player}
+                    shipStats={shipStats}
+                    system={currentSystem}
+                    activeSubTab={resolvedLandingTab}
+                    onBackToSystem={() => {
+                      setLandingSubTab('OVERVIEW');
+                      setDrawerMode('system');
+                    }}
+                    onDepart={() => {
+                      setLandingSubTab('OVERVIEW');
+                      setDrawerMode(null);
+                    }}
+                    onOpenMarket={() => {
+                      setMarketInitialSubTab('exchange');
+                      setDrawerMode('market');
+                    }}
+                    onPlotSystem={(sysId) => {
+                      setSelectedSystemId(sysId);
+                      setLandingSubTab('OVERVIEW');
+                      setDrawerMode(null);
+                    }}
+                    onRefuel={handleRefuel}
+                    onRepair={handleRepair}
+                    onBuyUpgrade={handleBuyUpgrade}
+                    onBuyShip={handleBuyShip}
+                    onToggleStealth={handleToggleStealth}
+                    onAcceptContract={handleAcceptContract}
+                    onCompleteContract={handleCompleteContract}
+                    onBuyLicense={handleBuyLicense}
+                    onCasinoDelta={handleCasinoDelta}
+                    onTakeLoan={handleTakeLoan}
+                    onRepayDebt={handleRepayDebt}
+                    onPayMortgagePrincipal={handlePayMortgagePrincipal}
+                    onBankDeposit={handleBankDeposit}
+                    onBankWithdraw={handleBankWithdraw}
+                  />
+                );
+              }
+
+              return null;
+            })()}
+
+            {drawerMode === 'system' && !pendingEncounter && (
+              <SystemLandingModal
                 galaxy={galaxy}
                 player={player}
                 shipStats={shipStats}
                 system={currentSystem}
-                activeSubTab={resolvedLandingTab}
-                onBackToSystem={() => setLandingSubTab('OVERVIEW')}
-                onDepart={() => {
-                  setLandingSubTab('OVERVIEW');
-                  setShowLanding(false);
-                  setActiveTab('GALAXY_MAP');
+                remainingPath={pausedRoutePath}
+                onStopPlanner={() => setPausedRoutePath([])}
+                onContinueJump={() => {
+                  if (pausedRoutePath.length < 2) return;
+                  const nextPath = pausedRoutePath;
+                  setPausedRoutePath([]);
+                  setDrawerMode(null);
+                  soundFX.playJump();
+                  setTravelAnim({
+                    path: nextPath,
+                    currentHopIndex: 0,
+                    progress: 0,
+                    finalDestinationId: nextPath[nextPath.length - 1],
+                  });
                 }}
-                onPlotSystem={(sysId) => {
-                  setSelectedSystemId(sysId);
-                  setLandingSubTab('OVERVIEW');
-                  setShowLanding(false);
-                  setActiveTab('GALAXY_MAP');
-                }}
-                onRefuel={handleRefuel}
-                onRepair={handleRepair}
-                onBuyUpgrade={handleBuyUpgrade}
-                onBuyShip={handleBuyShip}
-                onToggleStealth={handleToggleStealth}
-                onAcceptContract={handleAcceptContract}
-                onCompleteContract={handleCompleteContract}
-                onBuyLicense={handleBuyLicense}
-                onCasinoDelta={handleCasinoDelta}
-                onTakeLoan={handleTakeLoan}
-                onRepayDebt={handleRepayDebt}
-                onBankDeposit={handleBankDeposit}
-                onBankWithdraw={handleBankWithdraw}
-              />
-            );
-          }
-
-          return (
-            <SystemLandingModal
-              galaxy={galaxy}
-              player={player}
-              shipStats={shipStats}
-              system={currentSystem}
-              remainingPath={pausedRoutePath}
-              onStopPlanner={() => setPausedRoutePath([])}
-              onContinueJump={() => {
-                if (pausedRoutePath.length < 2) return;
-                const nextPath = pausedRoutePath;
-                setPausedRoutePath([]);
-                setShowLanding(false);
-                soundFX.playJump();
-                setTravelAnim({
-                  path: nextPath,
-                  currentHopIndex: 0,
-                  progress: 0,
-                  finalDestinationId: nextPath[nextPath.length - 1],
-                });
-              }}
-              onDepart={() => {
-                setShowLanding(false);
-                setActiveTab('GALAXY_MAP');
-              }}
-              onOpenMarket={() => {
-                setMarketInitialSubTab('exchange');
-                setShowLanding(false);
-                setActiveTab('MARKET');
-              }}
-              onOpenContracts={() => {
-                setLandingSubTab('CONTRACTS');
-                setShowLanding(true);
-              }}
-              onOpenBank={() => {
-                if (!isBankAvailableAtSystem(currentSystem)) {
-                  soundFX.playAlert();
-                  showNotice(
-                    'No Central Banking at frontier ports outside Galactic Credit oversight.',
-                    'warn'
-                  );
-                  return;
-                }
-                setLandingSubTab('BANK');
-                setShowLanding(true);
-              }}
-              onOpenCasino={() => {
-                setLandingSubTab('CASINO');
-                setShowLanding(true);
-              }}
-              onRefuel={handleQuickRefuel}
-              onRepairHull={handleQuickRepair}
-              onOpenShipyard={() => {
-                setLandingSubTab('SHIPYARD');
-                setShowLanding(true);
-              }}
-              onOpenBlackMarket={() => {
-                setMarketInitialSubTab('offgrid');
-                setShowLanding(false);
-                setActiveTab('MARKET');
-              }}
-              onMineCluster={handleMineCluster}
-            />
-          );
-        })()}
-      </div>
-
-      {/* Mid-Jump Encounter & Tactical Combat Modal */}
-      {pendingEncounter && (
-        <EncounterModal
-          encounter={pendingEncounter.encounter}
-          playerCredits={player.credits}
-          playerFuel={player.ship.fuel}
-          combatState={pendingEncounter.combat}
-          result={pendingEncounter.result}
-          hasRemainingHops={pendingEncounter.remainingPath.length > 1}
-          onChooseOption={handleChooseEncounterOption}
-          onCombatAction={handleCombatAction}
-          onContinue={handleContinueAfterEncounter}
-        />
-      )}
-
-      {/* Player & Vessel Dropdown Modal (Topmost when active) */}
-      {showPlayerInfo && (
-        <PlayerInfoModal
-          player={player}
-          galaxy={galaxy}
-          shipStats={shipStats}
-          currentSystem={currentSystem}
-          initialTab={playerInfoTab}
-          onClose={() => setShowPlayerInfo(false)}
-          onJettisonCargo={handleJettisonCargo}
-          onSelectTitle={(titleId) => {
-            setPlayer({ ...player, activeTitleId: titleId });
-          }}
-          onOpenMarket={
-            !pendingEncounter && !travelAnim
-              ? () => {
+                onDepart={() => setDrawerMode(null)}
+                onOpenMarket={() => {
                   setMarketInitialSubTab('exchange');
-                  setShowLanding(false);
-                  setActiveTab('MARKET');
-                }
-              : undefined
-          }
-          onOpenManufacturing={
-            !pendingEncounter && !travelAnim
-              ? () => {
-                  setMarketInitialSubTab('manufacturing');
-                  setShowLanding(false);
-                  setActiveTab('MARKET');
-                }
-              : undefined
-          }
-          onOpenShipyard={
-            !pendingEncounter && !travelAnim && currentSystem.hasShipyard
-              ? () => {
+                  setDrawerMode('market');
+                }}
+                onOpenContracts={() => {
+                  setLandingSubTab('CONTRACTS');
+                  setDrawerMode('facility');
+                }}
+                onOpenBank={() => {
+                  if (!isBankAvailableAtSystem(currentSystem)) {
+                    soundFX.playAlert();
+                    showNotice(
+                      'No Central Banking at frontier ports outside Galactic Credit oversight.',
+                      'warn'
+                    );
+                    return;
+                  }
+                  setLandingSubTab('BANK');
+                  setDrawerMode('facility');
+                }}
+                onOpenCasino={() => {
+                  setLandingSubTab('CASINO');
+                  setDrawerMode('facility');
+                }}
+                onRefuel={handleQuickRefuel}
+                onRepairHull={handleQuickRepair}
+                onOpenShipyard={() => {
                   setLandingSubTab('SHIPYARD');
-                  setShowLanding(true);
-                }
-              : undefined
-          }
-        />
-      )}
+                  setDrawerMode('facility');
+                }}
+                onOpenBlackMarket={() => {
+                  setMarketInitialSubTab('offgrid');
+                  setDrawerMode('market');
+                }}
+                onMineCluster={handleMineCluster}
+              />
+            )}
+          </div>
 
-      {/* In-Game Trader's Guide Modal */}
-      {showGuide && <TradersGuideModal onClose={() => setShowGuide(false)} />}
+          {/* Mid-Jump Encounter & Tactical Combat Modal */}
+          {pendingEncounter && (
+            <EncounterModal
+              encounter={pendingEncounter.encounter}
+              playerCredits={player.credits}
+              playerFuel={player.ship.fuel}
+              combatState={pendingEncounter.combat}
+              result={pendingEncounter.result}
+              hasRemainingHops={pendingEncounter.remainingPath.length > 1}
+              onChooseOption={handleChooseEncounterOption}
+              onCombatAction={handleCombatAction}
+              onContinue={handleContinueAfterEncounter}
+            />
+          )}
 
-      {/* In-Game Save Slots Switcher / Backup Modal */}
-      {showSaveSlots && (
-        <SaveSlotsModal
-          activeSlotId={activeSlotId}
-          slotSummaries={slotSummaries}
-          onClose={() => setShowSaveSlots(false)}
-          onSaveCopyToSlot={handleSaveCopyToSlot}
-          onLoadSlot={handleContinueSlot}
-          onDeleteSlot={handleDeleteSlot}
-        />
-      )}
+          {/* Player & Vessel Dropdown Modal (Topmost when active) */}
+          {showPlayerInfo && (
+            <PlayerInfoModal
+              player={player}
+              galaxy={galaxy}
+              shipStats={shipStats}
+              currentSystem={currentSystem}
+              initialTab={playerInfoTab}
+              onClose={() => setShowPlayerInfo(false)}
+              onJettisonCargo={handleJettisonCargo}
+              onSelectTitle={(titleId) => {
+                setPlayer({ ...player, activeTitleId: titleId });
+              }}
+              onOpenMarket={
+                !pendingEncounter && !travelAnim
+                  ? () => {
+                      setMarketInitialSubTab('exchange');
+                      setDrawerMode('market');
+                    }
+                  : undefined
+              }
+              onOpenManufacturing={
+                !pendingEncounter && !travelAnim
+                  ? () => {
+                      setMarketInitialSubTab('manufacturing');
+                      setDrawerMode('market');
+                    }
+                  : undefined
+              }
+              onOpenShipyard={
+                !pendingEncounter && !travelAnim && currentSystem.hasShipyard
+                  ? () => {
+                      setLandingSubTab('SHIPYARD');
+                      setDrawerMode('facility');
+                    }
+                  : undefined
+              }
+            />
+          )}
 
-      {/* Non-intrusive Action Toast */}
-      {notice && (
-        <div
-          role="status"
-          className={`fixed bottom-5 right-5 z-[95] py-[14px] px-4 rounded-[12px] border text-xs font-medium shadow-lg transition-opacity ${
-            notice.tone === 'good'
-              ? 'bg-[#0E0E10] border-emerald-500 text-emerald-300'
-              : notice.tone === 'warn'
-              ? 'bg-[#0E0E10] border-rose-500 text-rose-300'
-              : 'bg-[#0E0E10] border-[#242428] text-zinc-200'
-          }`}
-        >
-          {notice.text}
+          {/* In-Game Trader's Guide Modal */}
+          {showGuide && <TradersGuideModal onClose={() => setShowGuide(false)} />}
+
+          {/* In-Game Save Slots Switcher / Backup Modal */}
+          {showSaveSlots && (
+            <SaveSlotsModal
+              activeSlotId={activeSlotId}
+              slotSummaries={slotSummaries}
+              onClose={() => setShowSaveSlots(false)}
+              onSaveCopyToSlot={handleSaveCopyToSlot}
+              onLoadSlot={handleContinueSlot}
+              onDeleteSlot={handleDeleteSlot}
+            />
+          )}
+
+          {/* Non-intrusive Action Toast */}
+          {notice && (
+            <div
+              role="status"
+              className={`fixed bottom-5 right-5 z-[95] py-[14px] px-4 rounded-[12px] border text-xs font-medium shadow-lg transition-opacity ${
+                notice.tone === 'good'
+                  ? 'bg-[#0E0E10] border-emerald-500 text-emerald-300'
+                  : notice.tone === 'warn'
+                  ? 'bg-[#0E0E10] border-rose-500 text-rose-300'
+                  : 'bg-[#0E0E10] border-[#242428] text-zinc-200'
+              }`}
+            >
+              {notice.text}
+            </div>
+          )}
         </div>
-      )}
-      </div>
       ) : (
         <div className="relative z-10 h-screen w-screen flex items-center justify-center bg-transparent" />
       )}

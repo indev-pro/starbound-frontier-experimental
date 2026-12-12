@@ -50,7 +50,7 @@ export const PlayerStatusBar: React.FC<PlayerStatusBarProps> = ({
   );
 
   const passengersUsed = getPassengersUsed(player.activeContracts);
-  const licenses = player.licenses ?? ['Cargo'];
+  const licenses = player.licenses ?? [];
   const equippedTitle = getEquippedTitleInfo(player).label;
   const isLowFuel = fuelPct <= 25;
   const isLowHull = hullPct <= 40;
@@ -96,8 +96,8 @@ export const PlayerStatusBar: React.FC<PlayerStatusBarProps> = ({
           <span className="text-zinc-700" aria-hidden="true">·</span>
           <span className="text-zinc-400">
             Licenses:{' '}
-            <span className="text-zinc-200">
-              {licenses.map(formatLicenseName).join(', ')}
+            <span className={licenses.length > 0 ? 'text-zinc-200' : 'text-amber-300/80'}>
+              {licenses.length > 0 ? licenses.map(formatLicenseName).join(', ') : 'None (Unlicensed)'}
             </span>
           </span>
         </div>

@@ -29,6 +29,7 @@ interface SpaceportFacilityModalProps {
   onBackToSystem: () => void;
   onDepart: () => void;
   onPlotSystem: (systemId: string) => void;
+  onOpenMarket?: () => void;
   // Shipyard
   onRefuel: (amount: number, cost: number) => void;
   onRepair: (amount: number, cost: number) => void;
@@ -44,6 +45,7 @@ interface SpaceportFacilityModalProps {
   // Bank
   onTakeLoan: (amount: number, repayment: number) => void;
   onRepayDebt: (amount: number) => void;
+  onPayMortgagePrincipal: (amount: number) => void;
   onBankDeposit: (amount: number) => void;
   onBankWithdraw: (amount: number) => void;
 }
@@ -57,6 +59,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
   onBackToSystem,
   onDepart,
   onPlotSystem,
+  onOpenMarket,
   onRefuel,
   onRepair,
   onBuyUpgrade,
@@ -68,6 +71,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
   onCasinoDelta,
   onTakeLoan,
   onRepayDebt,
+  onPayMortgagePrincipal,
   onBankDeposit,
   onBankWithdraw,
 }) => {
@@ -140,6 +144,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
             onCompleteContract={onCompleteContract}
             onBuyLicense={onBuyLicense}
             onPlotSystem={onPlotSystem}
+            onOpenMarket={onOpenMarket}
           />
         )}
 
@@ -157,6 +162,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
             player={player}
             onTakeLoan={onTakeLoan}
             onRepayDebt={onRepayDebt}
+            onPayMortgagePrincipal={onPayMortgagePrincipal}
             onBankDeposit={onBankDeposit}
             onBankWithdraw={onBankWithdraw}
           />

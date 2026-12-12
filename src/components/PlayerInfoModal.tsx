@@ -41,6 +41,7 @@ import {
 import {
   ComputedShipStats,
   getPassengersUsed,
+  getPlayerMortgageBreakdown,
 } from '../engine/economyEngine';
 import {
   GalaxyState,
@@ -203,7 +204,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
     (player.ship.hull / Math.max(1, shipStats.maxHull)) * 100
   );
   const passengersUsed = getPassengersUsed(player.activeContracts);
-  const ownedLicenses = player.licenses ?? ['Cargo'];
+  const ownedLicenses = player.licenses ?? [];
   const autoLoadCharters = useMemo(
     () =>
       player.activeContracts.filter(
@@ -212,6 +213,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
     [player.activeContracts]
   );
   const centralDebt = player.debt ?? 0;
+  const mortgageBreakdown = getPlayerMortgageBreakdown(player);
   const syndicateDebt = player.syndicateDebt ?? 0;
   const transponderJumps = player.transponderJumps ?? 0;
 
@@ -274,101 +276,101 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
   }, [installedGear, invScope, normalizedSearch]);
 
   return (
-    <div className="fixed top-[100px] left-6 z-[90] pointer-events-none">
+    <div className="fixed top-[98px] left-4 z-[90] pointer-events-none">
       <div
-        className={`pointer-events-auto w-[min(60rem,calc(100vw-3rem))] bg-[#161618] border border-t-0 border-[#242428] rounded-b-[12px] overflow-hidden flex flex-col max-h-[calc(100vh-8.5rem)] shadow-[0_24px_64px_rgba(0,0,0,0.85)] origin-top transition-all duration-200 ease-out ${
+        className={`pointer-events-auto w-[min(42rem,calc(100vw-2rem))] bg-[#161618] border border-t-0 border-[#242428] rounded-b-[12px] overflow-hidden flex flex-col max-h-[calc(100vh-7.5rem)] shadow-[0_24px_64px_rgba(0,0,0,0.85)] origin-top transition-all duration-200 ease-out ${
           isOpenAnim ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
         }`}
       >
         {/* Header */}
-        <div className="px-6 py-4 bg-[#161618] border-b border-[#242428] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
-          <div>
-            <div className="text-xs text-zinc-400 flex flex-wrap items-center gap-2">
-              <span className="font-mono text-zinc-200">
-                {formatGameDateWithDay(galaxy.day)}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{galaxy.difficulty} Charter</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                Licenses: {ownedLicenses.map(formatLicenseName).join(', ')}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono">Seed {galaxy.seed}</span>
-            </div>
+        <div className="px-4 sm:px-5 py-3 bg-[#161618] border-b border-[#242428] flex flex-col gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2
-              className="text-xl font-bold text-zinc-50 mt-0.5 flex flex-wrap items-center gap-2"
+              className="text-lg font-bold text-zinc-50 flex flex-wrap items-center gap-1.5"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               <span>{player.captainName}</span>
               <span className="text-zinc-600" aria-hidden="true">·</span>
-              <span className="text-amber-400 text-base font-semibold">
+              <span className="text-amber-400 text-sm font-semibold">
                 {player.ship.customName}
               </span>
             </h2>
+            <div className="text-[11px] text-zinc-400 flex flex-wrap items-center gap-1.5">
+              <span className="font-mono text-zinc-200">
+                {formatGameDateWithDay(galaxy.day)}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span>{galaxy.difficulty}</span>
+              <span aria-hidden="true">·</span>
+              <span>
+                {ownedLicenses.length > 0
+                  ? ownedLicenses.map(formatLicenseName).join(', ')
+                  : 'Unlicensed Trader'}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono">Seed {galaxy.seed}</span>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <div className="flex items-center gap-1 p-1 bg-[#0E0E10] border border-[#242428] rounded-[12px]">
-              <button
-                type="button"
-                onClick={() => {
-                  soundFX.playClick();
-                  setActiveTab('VESSEL');
-                }}
-                className={`px-3 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeTab === 'VESSEL'
-                    ? 'bg-[#161618] text-zinc-50 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
-                }`}
-              >
-                Vessel &amp; Status
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundFX.playClick();
-                  setActiveTab('INVENTORY');
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeTab === 'INVENTORY'
-                    ? 'bg-[#161618] text-amber-400 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
-                }`}
-              >
-                <Package className="w-3.5 h-3.5" />
-                <span>Inventory</span>
-                <span className="font-mono tabular-nums text-zinc-400">
-                  ({shipStats.cargoUsed}t)
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  soundFX.playClick();
-                  setActiveTab('MILESTONES');
-                }}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  activeTab === 'MILESTONES'
-                    ? 'bg-[#161618] text-amber-400 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
-                }`}
-              >
-                <Trophy className="w-3.5 h-3.5" />
-                <span>Career Milestones</span>
-                <span className="font-mono tabular-nums text-zinc-400">
-                  ({unlockedCount}/{TOTAL_MILESTONES})
-                </span>
-              </button>
-            </div>
+          <div className="flex items-center gap-1 p-1 bg-[#0E0E10] border border-[#242428] rounded-[10px] self-start max-w-full overflow-x-auto">
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.playClick();
+                setActiveTab('VESSEL');
+              }}
+              className={`px-3 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'VESSEL'
+                  ? 'bg-[#161618] text-zinc-50 border border-[#242428]'
+                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              Vessel &amp; Status
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.playClick();
+                setActiveTab('INVENTORY');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'INVENTORY'
+                  ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              <Package className="w-3.5 h-3.5" />
+              <span>Inventory</span>
+              <span className="font-mono tabular-nums text-zinc-400">
+                ({shipStats.cargoUsed}t)
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                soundFX.playClick();
+                setActiveTab('MILESTONES');
+              }}
+              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                activeTab === 'MILESTONES'
+                  ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                  : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+              }`}
+            >
+              <Trophy className="w-3.5 h-3.5" />
+              <span>Career Milestones</span>
+              <span className="font-mono tabular-nums text-zinc-400">
+                ({unlockedCount}/{TOTAL_MILESTONES})
+              </span>
+            </button>
           </div>
         </div>
 
         {/* Locked Tab Body with Internal Scroll Boxes */}
         {activeTab === 'VESSEL' ? (
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-5 gap-4">
+          <div className="flex-1 min-h-0 flex flex-col overflow-y-auto p-4 gap-3">
             {/* Top KPI Grid: Finances & Core Resources */}
-            <div className="shrink-0 grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
                 <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
                   <Coins className="w-3.5 h-3.5 text-amber-400" />
@@ -427,8 +429,18 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
               </div>
             </div>
 
-            {(centralDebt > 0 || syndicateDebt > 0 || transponderJumps > 0) && (
+            {(mortgageBreakdown.active || centralDebt > 0 || syndicateDebt > 0 || transponderJumps > 0) && (
               <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                {mortgageBreakdown.active && (
+                  <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between font-mono tabular-nums">
+                    <span className="font-sans text-zinc-400">
+                      Mortgage ({mortgageBreakdown.minDailyPayment.toLocaleString()} cr/d)
+                    </span>
+                    <span className="text-rose-400 font-semibold">
+                      {mortgageBreakdown.principal.toLocaleString()} cr
+                    </span>
+                  </div>
+                )}
                 {centralDebt > 0 && (
                   <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between font-mono tabular-nums">
                     <span className="font-sans text-zinc-400">Central Bank Debt</span>
@@ -615,7 +627,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
             </div>
           </div>
         ) : activeTab === 'INVENTORY' ? (
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-5 gap-4">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-4 gap-3">
             {/* Inventory Telemetry Strip */}
             <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
@@ -950,7 +962,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
             </div>
           </div>
         ) : (
-          <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-5 gap-4">
+          <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-4 gap-3">
             {/* Milestone Overview & Captain Title Selector */}
             <div className="shrink-0 py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1042,7 +1054,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
               return (
                 <div key={category} className="space-y-2.5">
                   <h3 className="text-sm font-semibold text-zinc-100">{category}</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     {items.map(({ def, progress, unlockedDay }) => {
                       const pct = Math.min(
                         100,
@@ -1158,7 +1170,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
         )}
 
         {/* Footer */}
-        <div className="px-6 py-3 bg-[#161618] border-t border-[#242428] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-4 sm:px-5 py-2.5 bg-[#161618] border-t border-[#242428] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             {activeTab === 'INVENTORY' && onOpenMarket && (
               <button

@@ -25,7 +25,7 @@ export const JOB_LICENSES: JobLicenseDef[] = [
     licenseLabel: 'Freight / Cargo',
     name: 'Freight / Cargo License',
     startingShipId: 'mule',
-    fee: 2400,
+    fee: 12000,
     summary: 'Authorized for commercial bulk freight, merchant trading, and urgent supply haulage charters.',
   },
   {
@@ -34,7 +34,7 @@ export const JOB_LICENSES: JobLicenseDef[] = [
     licenseLabel: 'Passenger Taxi',
     name: 'Passenger Taxi License',
     startingShipId: 'heron_taxi',
-    fee: 2000,
+    fee: 8500,
     summary: 'Certified to ferry civilian crews, delegates, and colonists between starports.',
   },
   {
@@ -43,7 +43,7 @@ export const JOB_LICENSES: JobLicenseDef[] = [
     licenseLabel: 'Courier Dispatch',
     name: 'Courier Dispatch License',
     startingShipId: 'sparrow',
-    fee: 1800,
+    fee: 6500,
     summary: 'Cleared for encrypted diplomatic dispatches and priority zero-mass parcels.',
   },
 ];

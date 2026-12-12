@@ -12,6 +12,7 @@ import {
   PlayerShip,
   PlayerState,
   SecurityLevel,
+  ShipMortgageState,
   StarportWarehouse,
   StarportWarehouseItem,
   StarSystem,
@@ -30,6 +31,188 @@ import { SeededRNG } from './prng';
 
 export const BASE_MINING_COOLDOWN_DAYS = 4;
 export const REPAIR_COST_PER_POINT = 8;
+
+export const REPUBLIC_MORTGAGE_DAILY_INTEREST_RATE = 0.004; // 0.4% daily interest
+export const REPUBLIC_MORTGAGE_MIN_PRINCIPAL_RATE = 0.0016; // ~0.16% daily principal slice (25,000 cr => 100 cr interest + 40 cr principal = 140 cr/day)
+export const REPUBLIC_MORTGAGE_MIN_PRINCIPAL_FLOOR = 25;
+export const DEFAULT_CHARTER_MORTGAGE_PRINCIPAL = 25000;
+
+export interface MortgageDailyBreakdown {
+  active: boolean;
+  principal: number;
+  dailyInterestRate: number;
+  dailyInterest: number;
+  scheduledPrincipal: number;
+  minDailyPayment: number;
+  nextDayPrincipal: number;
+  nextDayInterest: number;
+}
+
+export function computeMortgageDailyBreakdown(
+  principal: number,
+  dailyInterestRate = REPUBLIC_MORTGAGE_DAILY_INTEREST_RATE,
+  minPrincipalRate = REPUBLIC_MORTGAGE_MIN_PRINCIPAL_RATE,
+  minPrincipalFloor = REPUBLIC_MORTGAGE_MIN_PRINCIPAL_FLOOR
+): MortgageDailyBreakdown {
+  const safePrincipal = Math.max(0, Math.round(principal));
+  if (safePrincipal <= 0) {
+    return {
+      active: false,
+      principal: 0,
+      dailyInterestRate,
+      dailyInterest: 0,
+      scheduledPrincipal: 0,
+      minDailyPayment: 0,
+      nextDayPrincipal: 0,
+      nextDayInterest: 0,
+    };
+  }
+  const dailyInterest = Math.max(1, Math.round(safePrincipal * dailyInterestRate));
+  const scheduledPrincipal =
+    safePrincipal <= minPrincipalFloor
+      ? safePrincipal
+      : Math.min(
+          safePrincipal,
+          Math.max(minPrincipalFloor, Math.round(safePrincipal * minPrincipalRate))
+        );
+  const minDailyPayment = dailyInterest + scheduledPrincipal;
+  const nextDayPrincipal = Math.max(0, safePrincipal - scheduledPrincipal);
+  const nextDayInterest =
+    nextDayPrincipal > 0 ? Math.max(1, Math.round(nextDayPrincipal * dailyInterestRate)) : 0;
+
+  return {
+    active: true,
+    principal: safePrincipal,
+    dailyInterestRate,
+    dailyInterest,
+    scheduledPrincipal,
+    minDailyPayment,
+    nextDayPrincipal,
+    nextDayInterest,
+  };
+}
+
+export function createRepublicCharterMortgage(
+  principal: number,
+  charteredDay = 1
+): ShipMortgageState | null {
+  const safePrincipal = Math.max(0, Math.round(principal));
+  if (safePrincipal <= 0) return null;
+  return {
+    active: true,
+    lenderName: 'Republic Bank & Shipyard',
+    originalPrincipal: safePrincipal,
+    principal: safePrincipal,
+    dailyInterestRate: REPUBLIC_MORTGAGE_DAILY_INTEREST_RATE,
+    minPrincipalRate: REPUBLIC_MORTGAGE_MIN_PRINCIPAL_RATE,
+    minPrincipalFloor: REPUBLIC_MORTGAGE_MIN_PRINCIPAL_FLOOR,
+    totalPaid: 0,
+    totalInterestPaid: 0,
+    totalPrincipalPaid: 0,
+    missedPayments: 0,
+    charteredDay,
+  };
+}
+
+export function getPlayerMortgageBreakdown(player: PlayerState): MortgageDailyBreakdown {
+  const m = player.mortgage;
+  if (!m || !m.active || m.principal <= 0) {
+    return computeMortgageDailyBreakdown(0);
+  }
+  return computeMortgageDailyBreakdown(
+    m.principal,
+    m.dailyInterestRate,
+    m.minPrincipalRate,
+    m.minPrincipalFloor
+  );
+}
+
+export function getTotalCentralBankObligation(player: PlayerState): number {
+  const loanDebt = player.debt ?? 0;
+  const mortgagePrincipal = player.mortgage?.active ? Math.max(0, player.mortgage.principal) : 0;
+  return loanDebt + mortgagePrincipal;
+}
+
+export function applyMortgagePrincipalPayment(
+  player: PlayerState,
+  amount: number
+): {
+  ok: boolean;
+  paid: number;
+  remainingPrincipal: number;
+  prevDailyInterest: number;
+  nextDailyInterest: number;
+  paidOff: boolean;
+  player: PlayerState;
+} {
+  const m = player.mortgage;
+  if (!m || !m.active || m.principal <= 0) {
+    return {
+      ok: false,
+      paid: 0,
+      remainingPrincipal: 0,
+      prevDailyInterest: 0,
+      nextDailyInterest: 0,
+      paidOff: false,
+      player,
+    };
+  }
+  const pay = Math.min(Math.max(0, Math.floor(amount)), player.credits, m.principal);
+  if (pay <= 0) {
+    const prevBreakdown = computeMortgageDailyBreakdown(
+      m.principal,
+      m.dailyInterestRate,
+      m.minPrincipalRate,
+      m.minPrincipalFloor
+    );
+    return {
+      ok: false,
+      paid: 0,
+      remainingPrincipal: m.principal,
+      prevDailyInterest: prevBreakdown.dailyInterest,
+      nextDailyInterest: prevBreakdown.dailyInterest,
+      paidOff: false,
+      player,
+    };
+  }
+
+  const prevBreakdown = computeMortgageDailyBreakdown(
+    m.principal,
+    m.dailyInterestRate,
+    m.minPrincipalRate,
+    m.minPrincipalFloor
+  );
+  const nextPrincipal = Math.max(0, m.principal - pay);
+  const nextBreakdown = computeMortgageDailyBreakdown(
+    nextPrincipal,
+    m.dailyInterestRate,
+    m.minPrincipalRate,
+    m.minPrincipalFloor
+  );
+  const paidOff = nextPrincipal <= 0;
+
+  const nextMortgage: ShipMortgageState = {
+    ...m,
+    principal: nextPrincipal,
+    active: !paidOff,
+    totalPaid: m.totalPaid + pay,
+    totalPrincipalPaid: m.totalPrincipalPaid + pay,
+  };
+
+  return {
+    ok: true,
+    paid: pay,
+    remainingPrincipal: nextPrincipal,
+    prevDailyInterest: prevBreakdown.dailyInterest,
+    nextDailyInterest: nextBreakdown.dailyInterest,
+    paidOff,
+    player: {
+      ...player,
+      credits: player.credits - pay,
+      mortgage: nextMortgage,
+    },
+  };
+}
 
 export function getFuelUnitCost(system: StarSystem): number {
   return system.economy === 'Refinery' ? 3 : 5;
@@ -1324,6 +1507,11 @@ export function advanceEconomyDays(
   let totalBankInterest = 0;
   let totalSynVig = 0;
   let totalWarehouseUpkeep = 0;
+  let totalMortgagePaid = 0;
+  let totalMortgageInterest = 0;
+  let totalMortgagePrincipal = 0;
+  let totalMortgageShortfalls = 0;
+  let mortgagePaidOffNow = false;
   let rotationNoticeSystems: string[] | null = null;
 
   for (let d = 0; d < days; d++) {
@@ -1345,11 +1533,71 @@ export function advanceEconomyDays(
     // Accrue daily compounding interest on bank vault deposits
     const currentBank = nextPlayer.bankBalance ?? 0;
     if (currentBank > 0) {
-      const dailyRate = (nextPlayer.debt ?? 0) > 0 ? 0.008 : 0.015;
+      const totalObligation = getTotalCentralBankObligation(nextPlayer);
+      const dailyRate = totalObligation > 0 ? 0.008 : 0.015;
       const dailyInterest = Math.max(1, Math.round(currentBank * dailyRate));
       nextPlayer.bankBalance = currentBank + dailyInterest;
       nextPlayer.bankInterestEarned = (nextPlayer.bankInterestEarned ?? 0) + dailyInterest;
       totalBankInterest += dailyInterest;
+    }
+
+    // Deduct daily Republic Bank Charter Mortgage payment every midnight Day tick
+    if (nextPlayer.mortgage && nextPlayer.mortgage.active && nextPlayer.mortgage.principal > 0) {
+      const m = nextPlayer.mortgage;
+      const breakdown = computeMortgageDailyBreakdown(
+        m.principal,
+        m.dailyInterestRate,
+        m.minPrincipalRate,
+        m.minPrincipalFloor
+      );
+      const due = breakdown.minDailyPayment;
+      const walletAvail = Math.max(0, nextPlayer.credits);
+      const vaultAvail = Math.max(0, nextPlayer.bankBalance ?? 0);
+      const totalLiquidity = walletAvail + vaultAvail;
+
+      const actualPaid = Math.min(due, totalLiquidity);
+      const fromWallet = Math.min(walletAvail, actualPaid);
+      const fromVault = actualPaid - fromWallet;
+      nextPlayer.credits = walletAvail - fromWallet;
+      if (fromVault > 0) {
+        nextPlayer.bankBalance = vaultAvail - fromVault;
+      }
+
+      if (actualPaid >= due) {
+        const nextPrincipal = Math.max(0, m.principal - breakdown.scheduledPrincipal);
+        totalMortgagePaid += actualPaid;
+        totalMortgageInterest += breakdown.dailyInterest;
+        totalMortgagePrincipal += breakdown.scheduledPrincipal;
+        if (nextPrincipal <= 0) {
+          mortgagePaidOffNow = true;
+        }
+        nextPlayer.mortgage = {
+          ...m,
+          principal: nextPrincipal,
+          active: nextPrincipal > 0,
+          totalPaid: m.totalPaid + actualPaid,
+          totalInterestPaid: m.totalInterestPaid + breakdown.dailyInterest,
+          totalPrincipalPaid: m.totalPrincipalPaid + breakdown.scheduledPrincipal,
+        };
+      } else {
+        const interestPaid = Math.min(actualPaid, breakdown.dailyInterest);
+        const unpaidInterest = breakdown.dailyInterest - interestPaid;
+        const principalPaid = Math.max(0, actualPaid - interestPaid);
+        const nextPrincipal = Math.max(0, m.principal - principalPaid + unpaidInterest);
+        totalMortgagePaid += actualPaid;
+        totalMortgageInterest += interestPaid;
+        totalMortgagePrincipal += principalPaid;
+        totalMortgageShortfalls += 1;
+        nextPlayer.mortgage = {
+          ...m,
+          principal: nextPrincipal,
+          active: nextPrincipal > 0,
+          totalPaid: m.totalPaid + actualPaid,
+          totalInterestPaid: m.totalInterestPaid + interestPaid,
+          totalPrincipalPaid: m.totalPrincipalPaid + principalPaid,
+          missedPayments: m.missedPayments + 1,
+        };
+      }
     }
 
     // Compound Syndicate underworld credit tab at 3.5%/day
@@ -1592,6 +1840,39 @@ export function advanceEconomyDays(
       }
       return c;
     });
+  }
+
+  if (totalMortgagePaid > 0 || totalMortgageShortfalls > 0) {
+    const remPrincipal = nextPlayer.mortgage?.principal ?? 0;
+    if (mortgagePaidOffNow) {
+      nextGalaxy.logs.unshift({
+        id: `mtg_paid_off_${nextGalaxy.day}`,
+        day: nextGalaxy.day,
+        type: 'trade',
+        message: `Republic Bank Charter Mortgage paid in full! (-${totalMortgagePaid.toLocaleString()} cr final midnight settlement).`,
+      });
+    } else if (totalMortgageShortfalls > 0) {
+      nextGalaxy.logs.unshift({
+        id: `mtg_shortfall_${nextGalaxy.day}`,
+        day: nextGalaxy.day,
+        type: 'event',
+        message: `Mortgage shortfall over ${days}d: auto-drafted ${totalMortgagePaid.toLocaleString()} cr; unpaid interest capitalized (Principal: ${remPrincipal.toLocaleString()} cr).`,
+      });
+    } else if (days === 1) {
+      nextGalaxy.logs.unshift({
+        id: `mtg_tick_${nextGalaxy.day}`,
+        day: nextGalaxy.day,
+        type: 'trade',
+        message: `Midnight Mortgage Tick (Day ${nextGalaxy.day}): -${totalMortgagePaid.toLocaleString()} cr (${totalMortgageInterest.toLocaleString()} cr interest + ${totalMortgagePrincipal.toLocaleString()} cr principal · Bal: ${remPrincipal.toLocaleString()} cr).`,
+      });
+    } else {
+      nextGalaxy.logs.unshift({
+        id: `mtg_tick_${nextGalaxy.day}`,
+        day: nextGalaxy.day,
+        type: 'trade',
+        message: `Mortgage Auto-Draft (${days}d): -${totalMortgagePaid.toLocaleString()} cr (${totalMortgageInterest.toLocaleString()} cr interest + ${totalMortgagePrincipal.toLocaleString()} cr principal · Bal: ${remPrincipal.toLocaleString()} cr).`,
+      });
+    }
   }
 
   if (totalBankInterest > 0) {
