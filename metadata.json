@@ -1,0 +1,8 @@
+{
+  "name": "Remix Starbound Frontier",
+  "description": "Explore procedurally generated galaxies and master a complex dynamic economy in this 2D space trading adventure.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
