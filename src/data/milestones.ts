@@ -166,7 +166,7 @@ export const MILESTONES: MilestoneDef[] = [
     category: 'Industry & Guilds',
     title: 'Triple Charter',
     captainTitle: 'Triple-Charter Ace',
-    description: 'Hold all three commercial guild licenses: Cargo, Taxi, and Courier.',
+    description: 'Hold all three guild licenses: Commercial Freight, Passenger Transit, and Republic Bounty.',
     evaluate: (player) => {
       const count = (player.licenses ?? []).length;
       return {
@@ -193,7 +193,7 @@ export const MILESTONES: MilestoneDef[] = [
     category: 'Industry & Guilds',
     title: 'Reliable Contractor',
     captainTitle: 'Master Contractor',
-    description: 'Complete 5 Cargo, Taxi, or Courier guild contracts.',
+    description: 'Complete 5 Commercial Freight, Passenger Transit, or Republic Bounty contracts.',
     evaluate: (_player, _galaxy, _shipStats, career) => ({
       current: Math.min(5, career.contractsCompleted),
       target: 5,

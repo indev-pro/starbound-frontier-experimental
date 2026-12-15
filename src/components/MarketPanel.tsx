@@ -41,9 +41,11 @@ import { BACKGROUNDS } from '../data/backgroundAssets';
 import {
   ComputedShipStats,
   getActiveRotatingBrokerIds,
+  getPortLedgerSpecs,
   getUnderworldFrontInfo,
   getWarehouseUsedTons,
 } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import {
   CommodityClass,
   CommodityDef,
@@ -218,7 +220,7 @@ function getCommodityVisual(comm: CommodityDef): CommodityVisual {
     default:
       return {
         icon: Package,
-        tileClass: 'bg-zinc-800 border-zinc-700 text-zinc-300',
+        tileClass: 'bg-[#070E18] border-cyan-500/25 text-zinc-300',
         barClass: 'bg-zinc-400',
       };
   }
@@ -249,7 +251,7 @@ const CommodityThumbnail: React.FC<{
 
   return (
     <div
-      className={`${sizeClass} border flex items-center justify-center shrink-0 overflow-hidden bg-[#0E0E10] ${vis.tileClass}`}
+      className={`${sizeClass} border flex items-center justify-center shrink-0 overflow-hidden bg-[#070E18] ${vis.tileClass}`}
     >
       {showImage ? (
         <img
@@ -403,7 +405,7 @@ const ConsolePriceChart: React.FC<{
                 cx={activePoint.x}
                 cy={activePoint.y}
                 r="4.5"
-                fill="#161618"
+                fill="#040810"
                 stroke="#5EEAD4"
                 strokeWidth="2"
               />
@@ -425,7 +427,7 @@ const ConsolePriceChart: React.FC<{
         </svg>
 
         {activePoint && (
-          <div className="absolute top-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#0E0E10] border border-[#242428] text-[11px] font-mono tabular-nums text-zinc-100 whitespace-nowrap pointer-events-none">
+          <div className="absolute top-1 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-[#070E18] border border-cyan-500/30 text-[11px] font-mono tabular-nums text-zinc-100 whitespace-nowrap pointer-events-none">
             {daysAgo === 0 ? 'Now' : `${daysAgo}d ago`}: {activePoint.val.toLocaleString()} cr
           </div>
         )}
@@ -573,10 +575,21 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
     Math.floor(player.credits / Math.max(1, activeBuyPrice))
   );
 
+  const portSpecs = useMemo(() => getPortLedgerSpecs(system), [system]);
+
   // Hover preview totals in footer of Console
-  const previewCost = hoverTradePreview
+  const previewGross = hoverTradePreview
     ? hoverTradePreview.qty *
       (hoverTradePreview.side === 'buy' ? activeBuyPrice : activeSellPrice)
+    : 0;
+  const previewTax =
+    hoverTradePreview && hoverTradePreview.side === 'sell' && (activeComm?.legal ?? true)
+      ? Math.round(previewGross * portSpecs.salesTaxRate)
+      : 0;
+  const previewNet = hoverTradePreview
+    ? hoverTradePreview.side === 'buy'
+      ? previewGross
+      : Math.max(0, previewGross - previewTax)
     : 0;
   const cargoAfterTrade = hoverTradePreview
     ? hoverTradePreview.side === 'buy'
@@ -595,12 +608,12 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
           onClose();
         }
       }}
-      className="absolute inset-0 z-40 bg-[#0E0E10] flex items-center justify-center p-4 sm:p-6 lg:p-8"
+      className="absolute inset-0 z-40 bg-[#03070E] flex items-center justify-center p-4 sm:p-6 lg:p-8"
     >
       {(subTab === 'offgrid' && underworldFront.active && BACKGROUNDS.blackMarket
         ? BACKGROUNDS.blackMarket
         : BACKGROUNDS.market) && (
-        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#0E0E10]">
+        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#03070E]">
           <img
             src={
               subTab === 'offgrid' && underworldFront.active && BACKGROUNDS.blackMarket
@@ -613,10 +626,10 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
           />
         </div>
       )}
-      <div className="relative z-10 w-full max-w-[1240px] h-full max-h-[820px] bg-[#161618] border border-[#242428] rounded-[12px] overflow-hidden flex flex-col shadow-2xl p-4 lg:p-6 gap-4">
+      <div className="relative z-10 w-full max-w-[1240px] h-full max-h-[820px] bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[12px] overflow-hidden flex flex-col shadow-[0_0_32px_rgba(6,182,212,0.18)] p-4 lg:p-6 gap-4">
         {/* Pirate Blockade Shutdown Banner */}
         {isBlockaded && system.activeEvent && (
-          <div className="shrink-0 bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="shrink-0 bg-[#070E18] border border-rose-500/35 rounded-[12px] py-[14px] px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-start gap-3">
               <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
               <div>
@@ -639,11 +652,29 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
         <div className="shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <div className="text-xs text-zinc-400 flex flex-wrap items-center gap-2">
+              <span
+                className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-semibold ${
+                  portSpecs.isCore
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                    : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                }`}
+              >
+                {portSpecs.shortLabel}
+              </span>
+              <span aria-hidden="true">·</span>
               <span>{system.economy} Economy</span>
               <span aria-hidden="true">·</span>
               <span>Tech Level {system.techLevel}</span>
               <span aria-hidden="true">·</span>
-              <span>{system.security}</span>
+              <span>{formatSecurityLabel(system.security)}</span>
+              <span aria-hidden="true">·</span>
+              <span
+                className={`font-mono text-[11px] ${
+                  portSpecs.isCore ? 'text-amber-300' : 'text-emerald-400'
+                }`}
+              >
+                {portSpecs.taxLabel}
+              </span>
             </div>
             <h1
               className="text-2xl font-bold text-zinc-50 mt-0.5"
@@ -654,7 +685,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
           </div>
 
           <div className="flex items-center gap-2 self-start md:self-auto max-w-full">
-            <div className="flex items-center gap-1 p-1 bg-[#0E0E10] border border-[#242428] rounded-[12px] overflow-x-auto max-w-full">
+            <div className="flex items-center gap-1 p-1 bg-[#070E18] border border-cyan-500/25 rounded-[12px] overflow-x-auto max-w-full">
               <button
                 type="button"
                 onClick={() => {
@@ -663,8 +694,8 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 }}
                 className={`px-3.5 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 ${
                   subTab === 'exchange'
-                    ? 'bg-[#161618] text-zinc-50 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                    ? 'bg-[#081322] text-cyan-100 border border-cyan-400/45'
+                    : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                 }`}
               >
                 Commodity Exchange
@@ -677,8 +708,8 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 ${
                   subTab === 'warehouse'
-                    ? 'bg-[#161618] text-amber-300 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                    ? 'bg-[#081322] text-amber-300 border border-cyan-400/45'
+                    : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                 }`}
               >
                 <Archive className="w-3.5 h-3.5 text-amber-400" />
@@ -699,8 +730,8 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 ${
                   subTab === 'ledger'
-                    ? 'bg-[#161618] text-zinc-50 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                    ? 'bg-[#081322] text-cyan-100 border border-cyan-400/45'
+                    : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                 }`}
               >
                 <BarChart3 className="w-3.5 h-3.5" />
@@ -715,8 +746,8 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 }}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 ${
                   subTab === 'manufacturing'
-                    ? 'bg-[#161618] text-zinc-50 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                    ? 'bg-[#081322] text-cyan-100 border border-cyan-400/45'
+                    : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                 }`}
               >
                 <Factory className="w-3.5 h-3.5" />
@@ -735,10 +766,10 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 }
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap shrink-0 ${
                   subTab === 'offgrid'
-                    ? 'bg-[#161618] border border-rose-500 text-rose-200'
+                    ? 'bg-[#081322] border border-rose-500 text-rose-200'
                     : underworldFront.active
-                    ? 'text-rose-300 hover:text-rose-200 hover:bg-[#161618] border border-transparent'
-                    : 'text-zinc-400 hover:text-zinc-200 hover:bg-[#161618] border border-transparent'
+                    ? 'text-rose-300 hover:text-rose-200 hover:bg-cyan-950/40 border border-transparent'
+                    : 'text-zinc-400 hover:text-cyan-100 hover:bg-cyan-950/40 border border-transparent'
                 }`}
               >
                 <Skull
@@ -756,7 +787,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 soundFX.playClick();
                 onClose();
               }}
-              className="p-2 rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-400 hover:text-zinc-100 hover:border-[#242428] transition-colors shrink-0"
+              className="p-2 rounded-lg bg-[#070E18] border border-cyan-500/30 text-zinc-400 hover:text-cyan-100 hover:border-cyan-400/55 transition-colors shrink-0"
               aria-label="Return to Galaxy Map"
               title="Return to Galaxy Map"
             >
@@ -782,14 +813,14 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
             />
           ) : (
             <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto pr-1">
-              <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+              <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-sm font-semibold text-rose-300">
                     <EyeOff className="w-4 h-4 text-rose-400" />
                     <span>Encrypted Carrier Dormant at {system.name}</span>
                   </div>
                   <span className="text-[11px] font-mono text-zinc-500">
-                    {system.security} Port
+                    {formatSecurityLabel(system.security)} Port
                   </span>
                 </div>
                 <p className="text-xs text-zinc-400 leading-relaxed">
@@ -800,17 +831,17 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 {(stimsHeld > 0 || transponderJumps > 0 || syndicateDebt > 0) && (
                   <div className="flex flex-wrap items-center gap-3 pt-1 text-xs font-mono tabular-nums">
                     {stimsHeld > 0 && (
-                      <span className="px-2.5 py-1 rounded bg-[#161618] border border-[#242428] text-rose-300">
+                      <span className="px-2.5 py-1 rounded bg-[#040810] border border-cyan-500/25 text-rose-300">
                         Hot Cargo: {stimsHeld}t Stims
                       </span>
                     )}
                     {transponderJumps > 0 && (
-                      <span className="px-2.5 py-1 rounded bg-[#161618] border border-[#242428] text-emerald-300">
+                      <span className="px-2.5 py-1 rounded bg-[#040810] border border-cyan-500/25 text-emerald-300">
                         Forged ID: {transponderJumps} jumps left
                       </span>
                     )}
                     {syndicateDebt > 0 && (
-                      <span className="px-2.5 py-1 rounded bg-[#161618] border border-[#242428] text-rose-300">
+                      <span className="px-2.5 py-1 rounded bg-[#040810] border border-cyan-500/25 text-rose-300">
                         Syndicate Tab: {syndicateDebt.toLocaleString()} cr
                       </span>
                     )}
@@ -818,7 +849,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 )}
               </div>
 
-              <div className="bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+              <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-3">
                 <div className="text-xs font-semibold text-zinc-200 flex items-center gap-2">
                   <Radio className="w-4 h-4 text-amber-400" />
                   <span>Active Rotating &amp; Off-Grid Frequencies</span>
@@ -827,13 +858,13 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   {activeOffGridPorts.map(({ sys: target, front, dist }) => (
                     <div
                       key={target.id}
-                      className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between gap-3"
+                      className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0 space-y-0.5">
                         <div className="text-xs font-semibold text-zinc-100 truncate">
                           {target.name}{' '}
                           <span className="text-zinc-500 font-normal">
-                            ({target.security} · {dist} ly)
+                            ({formatSecurityLabel(target.security)} · {dist} ly)
                           </span>
                         </div>
                         <div className="text-[11px] font-mono text-rose-300 truncate">
@@ -846,7 +877,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                           soundFX.playClick();
                           onPlotSystem(target.id);
                         }}
-                        className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#161618] border border-[#242428] text-amber-300 hover:border-amber-400 transition-colors"
+                        className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-md bg-[#040810] border border-cyan-500/30 text-amber-300 hover:border-cyan-400/60 transition-colors"
                       >
                         <Navigation className="w-3 h-3" />
                         <span>Plot</span>
@@ -855,7 +886,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   ))}
                   {activeOffGridPorts.length === 0 && (
                     <div className="col-span-full text-xs text-zinc-500 py-4">
-                      No active off-grid frequencies within scanner logs yet. Explore Contested
+                      No active off-grid frequencies within scanner logs yet. Explore Frontier Space
                       or Lawless corridors to pick up broker broadcasts.
                     </div>
                   )}
@@ -894,7 +925,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
         {/* Sub-Tab: Manufacturing Bay */}
         {subTab === 'manufacturing' && (
           <div className="flex-1 min-h-0 flex flex-col gap-3.5">
-            <div className="shrink-0 flex flex-wrap items-center gap-2 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4">
+            <div className="shrink-0 flex flex-wrap items-center gap-2 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4">
               <div className="relative flex-1 min-w-[180px]">
                 <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -902,11 +933,11 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter outputs by product name..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-teal-400"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#070E18] border border-cyan-500/25 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
                 />
               </div>
 
-              <div className="flex items-center gap-1 p-0.5 bg-[#0E0E10] border border-[#242428] rounded-lg">
+              <div className="flex items-center gap-1 p-0.5 bg-[#070E18] border border-cyan-500/25 rounded-lg">
                 <button
                   type="button"
                   onClick={() => {
@@ -915,8 +946,8 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   }}
                   className={`px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap ${
                     mfgScope === 'station'
-                      ? 'bg-[#161618] text-zinc-100'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[#081322] border border-cyan-400/45 text-cyan-100'
+                      : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                   }`}
                 >
                   Available Here
@@ -929,8 +960,8 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   }}
                   className={`px-2.5 py-1 text-xs rounded-md transition-colors whitespace-nowrap ${
                     mfgScope === 'all'
-                      ? 'bg-[#161618] text-zinc-100'
-                      : 'text-zinc-400 hover:text-zinc-200'
+                      ? 'bg-[#081322] border border-cyan-400/45 text-cyan-100'
+                      : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                   }`}
                 >
                   All Outputs
@@ -944,7 +975,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   setMfgClassFilter(e.target.value as 'All' | CommodityClass);
                 }}
                 aria-label="Filter outputs by commodity class"
-                className="shrink-0 bg-[#0E0E10] border border-[#242428] rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-teal-400 cursor-pointer"
+                className="shrink-0 bg-[#070E18] border border-cyan-500/25 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-cyan-400 cursor-pointer"
               >
                 {CLASS_FILTERS.map((cls) => (
                   <option key={cls} value={cls}>
@@ -954,7 +985,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
               </select>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4">
+            <div className="flex-1 min-h-0 overflow-y-auto bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4">
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {filteredRecipes.map((recipe) => {
                 const isLocalSupported = system.manufacturingOutputs.includes(recipe.id);
@@ -1001,7 +1032,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 return (
                   <div
                     key={recipe.id}
-                    className="bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-4"
+                    className="bg-[#040810] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-4"
                   >
                     <div className="space-y-3">
                       <div className="flex items-start justify-between gap-3">
@@ -1044,7 +1075,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                         {recipe.description}
                       </p>
 
-                      <div className="pt-2 border-t border-[#242428] space-y-1.5">
+                      <div className="pt-2 border-t border-cyan-500/20 space-y-1.5">
                         <div className="text-[11px] text-zinc-500">
                           Required Inputs (Hold{localWarehouse ? ' + Locker' : ''}) &amp; Fee
                         </div>
@@ -1104,7 +1135,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                       </div>
                     </div>
 
-                    <div className="pt-3 border-t border-[#242428] flex items-center justify-between gap-3">
+                    <div className="pt-3 border-t border-cyan-500/20 flex items-center justify-between gap-3">
                       {isLocalSupported ? (
                         <>
                           <span
@@ -1119,7 +1150,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                               type="button"
                               disabled={isBlockaded || maxBatches < 1}
                               onClick={() => onManufacture(recipe, 1)}
-                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors"
+                              className="px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors"
                             >
                               Produce 1 Batch
                             </button>
@@ -1127,7 +1158,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onManufacture(recipe, maxBatches)}
-                                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] hover:border-[#242428] text-zinc-200 hover:bg-[#161618] transition-colors font-mono tabular-nums"
+                                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-[#070E18] border border-cyan-500/30 hover:border-cyan-400/55 text-cyan-100 hover:bg-cyan-950/50 transition-colors font-mono tabular-nums"
                               >
                                 Max ({maxBatches})
                               </button>
@@ -1146,7 +1177,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
               })}
 
               {filteredRecipes.length === 0 && (
-                <div className="col-span-full bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 text-center text-sm text-zinc-500">
+                <div className="col-span-full bg-[#040810] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 text-center text-sm text-zinc-500">
                   No manufacturing outputs available at this station matching your filter.
                   Switch to &ldquo;All Outputs&rdquo; to inspect galactic recipes.
                 </div>
@@ -1162,7 +1193,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
             {/* Left Column: Filters + Scrollable Commodity List */}
             <div className="lg:col-span-7 xl:col-span-8 flex flex-col min-h-0 gap-3">
               {/* Search & Single Filter Dropdown (Right Side of Search) */}
-              <div className="shrink-0 flex items-center gap-2 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4">
+              <div className="shrink-0 flex items-center gap-2 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4">
                 <div className="relative flex-1 min-w-0">
                   <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
@@ -1170,7 +1201,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Filter commodities by name..."
-                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-teal-400"
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#070E18] border border-cyan-500/25 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
                   />
                 </div>
 
@@ -1181,7 +1212,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                     setMarketFilter(e.target.value as MarketFilterOption);
                   }}
                   aria-label="Filter commodities by category or cargo hold"
-                  className="shrink-0 bg-[#0E0E10] border border-[#242428] rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-teal-400 cursor-pointer"
+                  className="shrink-0 bg-[#070E18] border border-cyan-500/25 rounded-lg px-2.5 py-1.5 text-xs text-zinc-100 focus:outline-none focus:border-cyan-400 cursor-pointer"
                 >
                   <option value="All">All Classes</option>
                   <option value="In Hold">In Cargo Hold</option>
@@ -1194,7 +1225,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
               </div>
 
               {/* Scrollable Commodity Rows Box */}
-              <div className="flex-1 min-h-0 overflow-y-auto bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-1.5">
+              <div className="flex-1 min-h-0 overflow-y-auto bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 space-y-1.5">
                 {filteredCommodities.map((comm) => {
                   const entry = system.market[comm.id] ?? {
                     price: comm.basePrice,
@@ -1218,7 +1249,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                       ? 'bg-emerald-500/20 border-emerald-400/35 text-emerald-300'
                       : deltaFromBase >= 12
                       ? 'bg-amber-500/20 border-amber-400/35 text-amber-300'
-                      : 'bg-[#0E0E10] border-[#242428] text-zinc-300';
+                      : 'bg-[#070E18] border-cyan-500/25 text-zinc-300';
 
                   return (
                     <button
@@ -1230,8 +1261,8 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                       }}
                       className={`w-full text-left rounded-[12px] border py-[14px] px-4 flex items-center justify-between gap-3 transition-colors relative overflow-hidden ${
                         isSelected
-                          ? 'bg-[#0E0E10] border-teal-400 shadow-[0_0_20px_rgba(45,212,191,0.14)]'
-                          : 'bg-[#161618] border-[#242428] hover:bg-[#0E0E10] hover:border-[#242428]'
+                          ? 'bg-[#081322] border-cyan-400 shadow-[0_0_20px_rgba(34,211,238,0.16)]'
+                          : 'bg-[#040810] border-cyan-500/20 hover:bg-[#081322]/75 hover:border-cyan-400/45'
                       }`}
                     >
                       {/* Subtle left category accent strip */}
@@ -1296,7 +1327,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 })}
 
                 {filteredCommodities.length === 0 && (
-                  <div className="bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 text-center text-sm text-zinc-500">
+                  <div className="bg-[#040810] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 text-center text-sm text-zinc-500">
                     No commodities match your current filter.
                   </div>
                 )}
@@ -1305,9 +1336,9 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
 
             {/* Right Column: Live Commodity Console */}
             <aside className="lg:col-span-5 xl:col-span-4 min-h-0 flex flex-col">
-              <div className="bg-[#161618] border border-[#242428] rounded-[12px] overflow-hidden shadow-2xl max-h-full overflow-y-auto">
+              <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] overflow-hidden shadow-[0_0_24px_rgba(6,182,212,0.12)] max-h-full overflow-y-auto">
                 {/* Console Header */}
-                <div className="px-4 py-[14px] bg-[#161618] border-b border-[#242428] flex items-center justify-between text-xs">
+                <div className="px-4 py-[14px] bg-[#070E18] border-b border-cyan-500/20 flex items-center justify-between text-xs">
                   <span className="font-semibold text-zinc-200">
                     Live Commodity Console
                   </span>
@@ -1332,7 +1363,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                         {activeComm.name}
                       </h2>
                       <div className="mt-1">
-                        <span className="inline-block px-2 py-0.5 text-[11px] font-medium rounded bg-[#0E0E10] border border-[#242428] text-zinc-300">
+                        <span className="inline-block px-2 py-0.5 text-[11px] font-medium rounded bg-[#070E18] border border-cyan-500/25 text-zinc-300">
                           {activeComm.category}
                         </span>
                       </div>
@@ -1352,7 +1383,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 />
 
                 {/* Supply Chain & Regional Flow Readout */}
-                <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] p-3 space-y-2.5">
+                <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] p-3 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-semibold text-zinc-300 flex items-center gap-1.5">
                       <TrendingUp className="w-3.5 h-3.5 text-teal-400" />
@@ -1387,7 +1418,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                         %)
                       </span>
                     </div>
-                    <div className="h-1.5 w-full bg-[#161618] rounded-full overflow-hidden border border-[#242428]">
+                    <div className="h-1.5 w-full bg-[#040810] rounded-full overflow-hidden border border-cyan-500/25">
                       <div
                         className={`h-full transition-all duration-300 ${
                           activeEntry.stock / Math.max(1, activeEntry.targetStock) < 0.45
@@ -1412,13 +1443,13 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs font-mono tabular-nums">
-                    <div className="bg-[#161618] border border-[#242428] rounded-lg p-2">
+                    <div className="bg-[#040810] border border-cyan-500/20 rounded-lg p-2">
                       <div className="text-[10px] text-zinc-400">Daily Production</div>
                       <div className="text-sm font-bold text-zinc-100 mt-0.5">
                         +{activeEntry.dailyProduction}t / day
                       </div>
                     </div>
-                    <div className="bg-[#161618] border border-[#242428] rounded-lg p-2">
+                    <div className="bg-[#040810] border border-cyan-500/20 rounded-lg p-2">
                       <div className="text-[10px] text-zinc-400">Daily Consumption</div>
                       <div className="text-sm font-bold text-zinc-100 mt-0.5">
                         -{activeEntry.dailyConsumption}t / day
@@ -1427,7 +1458,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                   </div>
 
                   {activeEntry.supplyChain && (
-                    <div className="text-[11px] text-zinc-400 flex items-center justify-between border-t border-[#242428] pt-2">
+                    <div className="text-[11px] text-zinc-400 flex items-center justify-between border-t border-cyan-500/20 pt-2">
                       <span>Regional Trade Pressure:</span>
                       <span className="font-mono tabular-nums text-zinc-200">
                         {activeEntry.supplyChain.flowDirection === 'exporting' ? (
@@ -1453,7 +1484,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                 </div>
 
                 {/* 4-Column Stat Readout */}
-                <div className="grid grid-cols-4 border border-[#242428] rounded-[12px] divide-x divide-[#242428] bg-[#0E0E10] text-center">
+                <div className="grid grid-cols-4 border border-cyan-500/25 rounded-[12px] divide-x divide-cyan-500/20 bg-[#070E18] text-center">
                   <div className="py-2.5 px-1.5">
                     <div className="text-[11px] text-zinc-400">Buy / Sell</div>
                     <div className="text-sm font-bold font-mono tabular-nums text-zinc-100 mt-0.5">
@@ -1499,7 +1530,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                         }
                         onMouseLeave={() => setHoverTradePreview(null)}
                         onClick={() => onBuyCommodity(activeComm.id, amt)}
-                        className="px-2.5 py-2 text-xs font-mono font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:border-amber-400/70 hover:bg-[#161618] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                        className="px-2.5 py-2 text-xs font-mono font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-zinc-100 hover:border-amber-400/70 hover:bg-cyan-950/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                       >
                         +{amt}
                       </button>
@@ -1520,7 +1551,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                           Math.max(1, Math.floor(activeMaxBuy / 2))
                         )
                       }
-                      className="px-2.5 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-amber-300 hover:border-amber-400/70 hover:bg-[#161618] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                      className="px-2.5 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-amber-300 hover:border-amber-400/70 hover:bg-cyan-950/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                     >
                       Half
                     </button>
@@ -1549,7 +1580,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                         }
                         onMouseLeave={() => setHoverTradePreview(null)}
                         onClick={() => onSellCommodity(activeComm.id, amt)}
-                        className="px-2.5 py-2 text-xs font-mono font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:border-emerald-400/70 hover:bg-[#161618] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                        className="px-2.5 py-2 text-xs font-mono font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-zinc-100 hover:border-emerald-400/70 hover:bg-cyan-950/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                       >
                         -{amt}
                       </button>
@@ -1570,7 +1601,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                           Math.max(1, Math.floor(activeHoldQty / 2))
                         )
                       }
-                      className="px-2.5 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-emerald-300 hover:border-emerald-400/70 hover:bg-[#161618] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                      className="px-2.5 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-emerald-300 hover:border-emerald-400/70 hover:bg-cyan-950/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                     >
                       Half
                     </button>
@@ -1591,7 +1622,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
 
                 {/* Starport Locker Quick Action if Leased */}
                 {player.warehouses?.[system.id] && (
-                  <div className="pt-2 border-t border-[#242428] flex items-center justify-between text-xs">
+                  <div className="pt-2 border-t border-cyan-500/20 flex items-center justify-between text-xs">
                     <span className="text-zinc-400 font-mono tabular-nums">
                       Locker Stored:{' '}
                       <span className="text-teal-300 font-semibold">
@@ -1606,7 +1637,7 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
                           soundFX.playClick();
                           onDepositWarehouse(activeComm.id, activeHoldQty);
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded bg-[#0E0E10] border border-[#242428] text-amber-300 hover:border-amber-400 transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded bg-[#070E18] border border-cyan-500/30 text-amber-300 hover:border-cyan-400/60 transition-colors"
                       >
                         <ArrowDownToLine className="w-3 h-3" />
                         <span>Deposit {activeHoldQty}t to Locker</span>
@@ -1617,29 +1648,52 @@ export const MarketPanel: React.FC<MarketPanelProps> = ({
               </div>
 
               {/* Console Footer Readout */}
-              <div className="px-5 py-3 bg-[#161618] border-t border-[#242428] flex items-center justify-between gap-3 text-xs font-mono tabular-nums">
+              <div className="px-5 py-3 bg-[#070E18] border-t border-cyan-500/20 flex items-center justify-between gap-3 text-xs font-mono tabular-nums">
                 <div>
                   {hoverTradePreview ? (
                     hoverTradePreview.side === 'buy' ? (
                       <span className="text-zinc-400 font-sans">
                         Total Cost:{' '}
                         <span className="font-mono font-semibold text-zinc-100">
-                          {previewCost.toLocaleString()} cr
+                          {previewGross.toLocaleString()} cr
                         </span>
                       </span>
                     ) : (
-                      <span className="text-zinc-400 font-sans">
-                        Net Proceeds:{' '}
-                        <span className="font-mono font-semibold text-emerald-400">
-                          +{previewCost.toLocaleString()} cr
+                      <span className="text-zinc-400 font-sans flex flex-wrap items-center gap-2">
+                        <span>
+                          Gross:{' '}
+                          <span className="font-mono text-zinc-300">
+                            +{previewGross.toLocaleString()} cr
+                          </span>
+                        </span>
+                        {previewTax > 0 ? (
+                          <span className="text-amber-400 font-mono text-[11px]">
+                            (-{previewTax.toLocaleString()} cr {Math.round(portSpecs.salesTaxRate * 100)}% tax)
+                          </span>
+                        ) : (
+                          <span className="text-emerald-400 font-mono text-[11px]">
+                            (0% tax)
+                          </span>
+                        )}
+                        <span>
+                          Net Proceeds:{' '}
+                          <span className="font-mono font-semibold text-emerald-400">
+                            +{previewNet.toLocaleString()} cr
+                          </span>
                         </span>
                       </span>
                     )
                   ) : (
-                    <span className="text-zinc-400 font-sans">
-                      Max Buy:{' '}
-                      <span className="font-mono font-semibold text-zinc-100">
-                        {activeMaxBuy}t
+                    <span className="text-zinc-400 font-sans flex items-center gap-2">
+                      <span>
+                        Max Buy:{' '}
+                        <span className="font-mono font-semibold text-zinc-100">
+                          {activeMaxBuy}t
+                        </span>
+                      </span>
+                      <span aria-hidden="true" className="text-zinc-600">·</span>
+                      <span className="text-[11px] text-zinc-400">
+                        {portSpecs.liquidityLabel}
                       </span>
                     </span>
                   )}

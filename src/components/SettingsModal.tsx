@@ -85,11 +85,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Settings"
-      className="fixed inset-0 z-[80] bg-[#0E0E10] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[80] bg-[#03070E]/85 backdrop-blur-sm flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-lg bg-[#161618] border border-[#242428] rounded-[12px] overflow-hidden flex flex-col shadow-2xl max-h-[90vh]">
+      <div className="w-full max-w-lg bg-[#040810] border border-cyan-500/35 rounded-[12px] overflow-hidden flex flex-col shadow-[0_0_32px_rgba(6,182,212,0.18)] max-h-[90vh]">
         {/* Header */}
-        <div className="px-5 py-4 bg-[#161618] border-b border-[#242428] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-4 bg-[#070E18] border-b border-cyan-500/25 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5">
             <Settings className="w-5 h-5 text-amber-400" />
             <h3
@@ -105,7 +105,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               soundFX.playClick();
               onClose();
             }}
-            className="p-1 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-[#0E0E10] transition-colors"
+            className="p-1 rounded-lg text-cyan-300/75 hover:text-cyan-100 hover:bg-[#081322] transition-colors cursor-pointer"
             aria-label="Close Settings"
           >
             <X className="w-5 h-5" />
@@ -113,11 +113,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Tab Strip */}
-        <div className="px-5 pt-3 pb-2 bg-[#161618] border-b border-[#242428] shrink-0">
+        <div className="px-5 pt-3 pb-2 bg-[#070E18] border-b border-cyan-500/20 shrink-0">
           <div
             role="tablist"
             aria-label="Settings Categories"
-            className="grid grid-cols-3 gap-1 p-1 bg-[#0E0E10] border border-[#242428] rounded-[12px]"
+            className="grid grid-cols-3 gap-1 p-1 bg-[#040810] border border-cyan-500/25 rounded-[12px]"
           >
             <button
               type="button"
@@ -127,9 +127,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 soundFX.playClick();
                 setActiveTab('SOUND');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors cursor-pointer ${
                 activeTab === 'SOUND'
-                  ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                  ? 'bg-[#081322] text-amber-400 border border-cyan-400/45'
                   : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
               }`}
             >
@@ -145,9 +145,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 soundFX.playClick();
                 setActiveTab('GAMEPLAY');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors cursor-pointer ${
                 activeTab === 'GAMEPLAY'
-                  ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                  ? 'bg-[#081322] text-amber-400 border border-cyan-400/45'
                   : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
               }`}
             >
@@ -163,9 +163,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 soundFX.playClick();
                 setActiveTab('CONTROLS');
               }}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors cursor-pointer ${
                 activeTab === 'CONTROLS'
-                  ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                  ? 'bg-[#081322] text-amber-400 border border-cyan-400/45'
                   : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
               }`}
             >
@@ -230,10 +230,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               <div className="space-y-2">
                 <div className="flex items-center justify-between font-mono">
                   <span className="text-zinc-200 inline-flex items-center gap-1.5 font-sans font-medium">
-                    <Music className="w-3.5 h-3.5 text-sky-400" />
+                    <Music className="w-3.5 h-3.5 text-cyan-400" />
                     Ambient Space Music (Main Loop)
                   </span>
-                  <span className="text-sky-400 tabular-nums">
+                  <span className="text-cyan-400 tabular-nums">
                     {audioSettings.musicEnabled ? `${musicPct}%` : 'OFF'}
                   </span>
                 </div>
@@ -245,12 +245,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) => {
                     soundFX.setMusicVolume(Number(e.target.value) / 100);
                   }}
-                  className="w-full accent-sky-400 cursor-pointer"
+                  className="w-full accent-cyan-400 cursor-pointer"
                 />
               </div>
 
               {/* Starport Casino Lounge Audio (Isolated from Main Loop) */}
-              <div className="space-y-2.5 py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
+              <div className="space-y-2.5 py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25">
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5 font-medium text-zinc-200">
@@ -285,10 +285,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       soundFX.playCasinoChip();
                       soundFX.toggleCasinoAmbience();
                     }}
-                    className={`px-2.5 py-1 rounded text-[11px] font-medium border transition-colors ${
+                    className={`px-2.5 py-1 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
                       audioSettings.casinoAmbienceEnabled
                         ? 'bg-amber-400/15 border-amber-400/40 text-amber-300 hover:bg-amber-400/25'
-                        : 'bg-[#161618] border-[#242428] text-zinc-400 hover:bg-[#0E0E10]'
+                        : 'bg-[#040810] border-cyan-500/25 text-zinc-400 hover:bg-[#081322]'
                     }`}
                   >
                     {audioSettings.casinoAmbienceEnabled ? 'Casino Lounge: Active' : 'Casino Lounge: Disabled'}
@@ -299,7 +299,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       soundFX.playCardShuffle();
                       soundFX.playCasinoChip();
                     }}
-                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#161618] border border-[#242428] hover:border-amber-400/50 text-zinc-200 transition-colors"
+                    className="px-2.5 py-1 rounded text-[11px] font-medium bg-[#040810] border border-cyan-500/30 hover:border-cyan-400/55 hover:bg-[#081322] text-zinc-200 transition-colors cursor-pointer"
                   >
                     Test Casino Audio
                   </button>
@@ -307,7 +307,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
 
               {/* Quick Sound Actions */}
-              <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-[#242428]">
+              <div className="grid grid-cols-3 gap-2.5 pt-3 border-t border-cyan-500/20">
                 <button
                   type="button"
                   onClick={() => {
@@ -316,10 +316,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       soundFX.playClick();
                     }
                   }}
-                  className={`px-3 py-2 font-semibold rounded-lg border transition-colors ${
+                  className={`px-3 py-2 font-semibold rounded-lg border transition-colors cursor-pointer ${
                     audioSettings.muted
                       ? 'bg-rose-500/20 border-rose-400/70 text-rose-200 hover:bg-rose-500/30'
-                      : 'bg-[#0E0E10] border-[#242428] text-zinc-200 hover:bg-[#161618] hover:border-[#242428]'
+                      : 'bg-[#070E18] border-cyan-500/30 text-zinc-200 hover:bg-[#081322] hover:border-cyan-400/55'
                   }`}
                 >
                   {audioSettings.muted ? 'Unmute All' : 'Mute All'}
@@ -331,7 +331,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     soundFX.playClick();
                     soundFX.playSuccess();
                   }}
-                  className="px-3 py-2 font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:bg-[#161618] hover:border-[#242428] transition-colors"
+                  className="px-3 py-2 font-semibold rounded-lg bg-[#070E18] border border-cyan-500/30 text-zinc-100 hover:bg-[#081322] hover:border-cyan-400/55 transition-colors cursor-pointer"
                 >
                   Test SFX
                 </button>
@@ -342,10 +342,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     soundFX.playClick();
                     soundFX.toggleAmbientMusic();
                   }}
-                  className={`px-3 py-2 font-semibold rounded-lg border transition-colors ${
+                  className={`px-3 py-2 font-semibold rounded-lg border transition-colors cursor-pointer ${
                     isMusicPlaying && audioSettings.musicEnabled && !audioSettings.muted
-                      ? 'bg-sky-500/20 border-sky-400 text-sky-200 hover:bg-sky-500/30'
-                      : 'bg-[#0E0E10] border-[#242428] text-zinc-200 hover:bg-[#161618] hover:border-[#242428]'
+                      ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 hover:bg-cyan-500/30'
+                      : 'bg-[#070E18] border-cyan-500/30 text-zinc-200 hover:bg-[#081322] hover:border-cyan-400/55'
                   }`}
                 >
                   {isMusicPlaying && audioSettings.musicEnabled ? 'Music: On' : 'Music: Off'}
@@ -356,7 +356,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {activeTab === 'GAMEPLAY' && (
             <div className="space-y-3">
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between gap-4">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between gap-4">
                 <div>
                   <div className="text-zinc-100 font-semibold">
                     Auto-Open Spaceport on Arrival
@@ -374,17 +374,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       autoOpenSpaceport: !gameSettings.autoOpenSpaceport,
                     });
                   }}
-                  className={`px-3 py-1.5 rounded-md font-mono font-semibold shrink-0 border transition-colors ${
+                  className={`px-3 py-1.5 rounded-md font-mono font-semibold shrink-0 border transition-colors cursor-pointer ${
                     gameSettings.autoOpenSpaceport
                       ? 'bg-amber-400/20 border-amber-400 text-amber-300'
-                      : 'bg-[#161618] border-[#242428] text-zinc-400 hover:text-zinc-200 hover:border-[#242428]'
+                      : 'bg-[#040810] border-cyan-500/30 text-zinc-400 hover:text-zinc-200 hover:border-cyan-400/55'
                   }`}
                 >
                   {gameSettings.autoOpenSpaceport ? 'ON' : 'OFF'}
                 </button>
               </div>
 
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between gap-4">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between gap-4">
                 <div>
                   <div className="text-zinc-100 font-semibold">
                     Trade &amp; Travel Toast Banners
@@ -400,10 +400,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     soundFX.playClick();
                     updateGameSettings({ showToasts: !gameSettings.showToasts });
                   }}
-                  className={`px-3 py-1.5 rounded-md font-mono font-semibold shrink-0 border transition-colors ${
+                  className={`px-3 py-1.5 rounded-md font-mono font-semibold shrink-0 border transition-colors cursor-pointer ${
                     gameSettings.showToasts
                       ? 'bg-amber-400/20 border-amber-400 text-amber-300'
-                      : 'bg-[#161618] border-[#242428] text-zinc-400 hover:text-zinc-200 hover:border-[#242428]'
+                      : 'bg-[#040810] border-cyan-500/30 text-zinc-400 hover:text-zinc-200 hover:border-cyan-400/55'
                   }`}
                 >
                   {gameSettings.showToasts ? 'ON' : 'OFF'}
@@ -414,7 +414,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           {activeTab === 'CONTROLS' && (
             <div className="space-y-3">
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] space-y-2.5">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 space-y-2.5">
                 <div className="text-zinc-100 font-semibold">Galaxy Map Navigation</div>
                 <div className="grid grid-cols-[120px_1fr] gap-y-1.5 gap-x-3 text-[11px]">
                   <span className="font-mono text-amber-400">Left Click</span>
@@ -428,7 +428,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </div>
               </div>
 
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] space-y-2">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 space-y-2">
                 <div className="text-zinc-100 font-semibold">Saves &amp; Persistence</div>
                 <p className="text-[11px] text-zinc-400 leading-relaxed">
                   Your voyage auto-saves locally to the active charter slot (1–4) after every
@@ -441,11 +441,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-5 py-3.5 bg-[#161618] border-t border-[#242428] flex items-center justify-between gap-3 shrink-0">
+        <div className="px-5 py-3.5 bg-[#070E18] border-t border-cyan-500/25 flex items-center justify-between gap-3 shrink-0">
           <button
             type="button"
             onClick={handleResetDefaults}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-300 bg-[#0E0E10] border border-[#242428] rounded-lg hover:bg-[#161618] hover:border-[#242428] hover:text-zinc-100 transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-zinc-300 bg-[#040810] border border-cyan-500/30 rounded-lg hover:bg-[#081322] hover:border-cyan-400/55 hover:text-zinc-100 transition-colors cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Reset Defaults</span>
@@ -456,7 +456,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               soundFX.playClick();
               onClose();
             }}
-            className="px-4 py-2 text-xs font-semibold bg-amber-400 text-zinc-950 rounded-lg hover:bg-amber-300 transition-colors"
+            className="px-4 py-2 text-xs font-semibold bg-amber-400 text-zinc-950 rounded-lg hover:bg-amber-300 transition-colors cursor-pointer"
           >
             Done
           </button>

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, MapPin, Radio, X } from 'lucide-react';
 import { doesSystemHaveMiningCluster, getUnderworldFrontInfo } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import { GalaxyState, PlayerState, StarSystem } from '../types/game';
 import { formatGameDate, formatGameDateWithDay } from '../utils/date';
 import { useRightClickBack } from '../utils/rightClickBack';
@@ -24,12 +25,14 @@ interface BottomWireTickerProps {
   galaxy: GalaxyState;
   player: PlayerState;
   onSelectSystem: (systemId: string) => void;
+  placement?: 'top' | 'bottom';
 }
 
 export const BottomWireTicker: React.FC<BottomWireTickerProps> = ({
   galaxy,
   player,
   onSelectSystem,
+  placement = 'top',
 }) => {
   const [wireDropdownOpen, setWireDropdownOpen] = useState(false);
   const [wireFilter, setWireFilter] = useState<'all' | 'log' | 'event' | 'other'>('all');
@@ -197,6 +200,8 @@ export const BottomWireTicker: React.FC<BottomWireTickerProps> = ({
     }));
   };
 
+  const isTopPlacement = placement === 'top';
+
   return (
     <div
       ref={wireRef}
@@ -204,7 +209,11 @@ export const BottomWireTicker: React.FC<BottomWireTickerProps> = ({
     >
       {/* Click-Only Wire Dropdown */}
       {wireDropdownOpen && (
-        <div className="absolute bottom-[calc(100%+52px)] left-1/2 -translate-x-1/2 w-[min(560px,calc(100vw-24px))] max-h-[min(400px,54vh)] z-[60] rounded-[14px] bg-[#040912]/96 backdrop-blur-[10px] border border-cyan-500/40 shadow-[0_0_28px_rgba(6,182,212,0.2)] flex flex-col overflow-hidden">
+        <div
+          className={`absolute left-1/2 -translate-x-1/2 w-[min(560px,calc(100vw-24px))] max-h-[min(400px,54vh)] z-[60] rounded-[14px] bg-[#040912]/96 backdrop-blur-[10px] border border-cyan-500/40 shadow-[0_0_28px_rgba(6,182,212,0.2)] flex flex-col overflow-hidden ${
+            isTopPlacement ? 'top-[calc(100%+8px)]' : 'bottom-[calc(100%+52px)]'
+          }`}
+        >
           <div className="shrink-0 px-3.5 py-2.5 border-b border-cyan-500/20 bg-[#060C16]/90 flex items-center justify-between gap-2">
             <div className="flex items-center gap-1.5 min-w-0">
               <Radio className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
@@ -358,7 +367,7 @@ export const BottomWireTicker: React.FC<BottomWireTickerProps> = ({
                               {' · '}
                               {sys.economy}
                               {' · '}
-                              {sys.security}
+                              {formatSecurityLabel(sys.security)}
                               {doesSystemHaveMiningCluster(sys) ? ' · Mining Belt' : ''}
                             </div>
                             <button
@@ -479,7 +488,13 @@ export const BottomWireTicker: React.FC<BottomWireTickerProps> = ({
           title={wireDropdownOpen ? 'Close Wire Feed' : 'Open Wire Feed & More Info'}
         >
           <span className="hidden sm:inline">More</span>
-          {wireDropdownOpen ? (
+          {isTopPlacement ? (
+            wireDropdownOpen ? (
+              <ChevronUp className="w-3.5 h-3.5 text-amber-300" />
+            ) : (
+              <ChevronDown className="w-3.5 h-3.5" />
+            )
+          ) : wireDropdownOpen ? (
             <ChevronDown className="w-3.5 h-3.5 text-amber-300" />
           ) : (
             <ChevronUp className="w-3.5 h-3.5" />

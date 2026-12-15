@@ -15,12 +15,15 @@ import {
   RoutePlan,
   doesSystemHaveMiningCluster,
   findShortestRoute,
+  getPortLedgerSpecs,
   getUnderworldFrontInfo,
 } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import { GalaxyState, PlayerState, StarSystem } from '../types/game';
 import { formatGameDateWithDay } from '../utils/date';
 import { useRightClickBack } from '../utils/rightClickBack';
 import { soundFX } from '../utils/sound';
+import { RepublicFlag } from './RepublicFlag';
 
 interface SystemOverviewDrawerProps {
   galaxy: GalaxyState;
@@ -59,30 +62,10 @@ export const SystemOverviewDrawer: React.FC<SystemOverviewDrawerProps> = ({
   const hasMining = doesSystemHaveMiningCluster(system);
   const underworldFront = getUnderworldFrontInfo(system, galaxy.day, galaxy.seed, galaxy.systems);
 
-  const jurisdiction =
-    system.portSpecs?.governance ??
-    (system.security === 'High Security'
-      ? 'Orbital Port Authority'
-      : system.security === 'Contested'
-      ? 'Merchant Exchange Board'
-      : 'Freeport Cooperative');
-
-  const taxRateLabel =
-    system.security === 'High Security'
-      ? system.economy === 'Trade Hub'
-        ? '6% Tariff'
-        : '5% Tariff'
-      : system.security === 'Contested'
-      ? '2% Local Levy'
-      : '0% (Freeport)';
-
-  const dockingFeeLabel = isDockedHere
-    ? 'Waived (Docked)'
-    : system.security === 'High Security'
-    ? `${35 + system.techLevel * 10} cr`
-    : system.security === 'Contested'
-    ? `${20 + system.techLevel * 5} cr`
-    : '0 cr (Unregulated)';
+  const ledgerSpecs = useMemo(() => getPortLedgerSpecs(system), [system]);
+  const jurisdiction = system.portSpecs?.governance ?? ledgerSpecs.adminLabel;
+  const taxRateLabel = ledgerSpecs.taxLabel;
+  const dockingFeeLabel = isDockedHere ? 'Waived (Docked)' : ledgerSpecs.dockingLabel;
 
   const plannedRoute = useMemo(
     () =>
@@ -148,6 +131,16 @@ export const SystemOverviewDrawer: React.FC<SystemOverviewDrawerProps> = ({
               >
                 {system.name}
               </h2>
+              <span
+                className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-semibold shrink-0 inline-flex items-center gap-1.5 ${
+                  ledgerSpecs.isCore
+                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                    : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                }`}
+              >
+                {ledgerSpecs.isCore && <RepublicFlag size="xs" />}
+                <span>{ledgerSpecs.shortLabel}</span>
+              </span>
               {isDockedHere && (
                 <span className="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/45 text-[10px] font-mono font-semibold text-cyan-200 shrink-0">
                   Docked Here
@@ -192,13 +185,17 @@ export const SystemOverviewDrawer: React.FC<SystemOverviewDrawerProps> = ({
                 <span>Security</span>
               </div>
               <div className={`text-xs font-semibold mt-0.5 ${securityTone}`}>
-                {system.security}
+                {formatSecurityLabel(system.security)}
               </div>
             </div>
 
             <div className="rounded-[10px] bg-[#060E18]/90 border border-cyan-500/20 px-3 py-2">
-              <div className="text-[10px] text-cyan-300/65">Tax Rate</div>
-              <div className="text-xs font-mono font-semibold text-amber-300 tabular-nums mt-0.5">
+              <div className="text-[10px] text-cyan-300/65">Sales Tax</div>
+              <div
+                className={`text-xs font-mono font-semibold tabular-nums mt-0.5 ${
+                  ledgerSpecs.isCore ? 'text-amber-300' : 'text-emerald-300'
+                }`}
+              >
                 {taxRateLabel}
               </div>
             </div>
@@ -209,10 +206,29 @@ export const SystemOverviewDrawer: React.FC<SystemOverviewDrawerProps> = ({
                 {dockingFeeLabel}
               </div>
             </div>
+
+            <div className="col-span-2 rounded-[10px] bg-[#060E18]/90 border border-cyan-500/20 px-3 py-2 flex items-center justify-between">
+              <div>
+                <div className="text-[10px] text-cyan-300/65">Market Profile</div>
+                <div className="text-xs text-zinc-200 mt-0.5 font-medium">
+                  {ledgerSpecs.liquidityLabel}
+                </div>
+              </div>
+              <span
+                className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                  ledgerSpecs.isCore
+                    ? 'bg-cyan-950/60 text-cyan-300 border-cyan-500/40'
+                    : 'bg-amber-950/60 text-amber-300 border-amber-500/40'
+                }`}
+              >
+                {ledgerSpecs.isCore ? 'Automated Ledger' : 'Unmetered Outpost'}
+              </span>
+            </div>
           </div>
 
           <p className="text-xs text-zinc-300 leading-relaxed bg-[#060E18]/70 border border-cyan-500/15 rounded-[10px] px-3 py-2.5">
-            {system.description ?? `${system.economy} world under ${system.security} oversight.`}
+            {system.description ??
+              `${system.economy} world under ${formatSecurityLabel(system.security)} oversight.`}
           </p>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px] font-mono tabular-nums">

@@ -6,25 +6,32 @@ import {
   Dices,
   EyeOff,
   Flame,
+  GraduationCap,
   Landmark,
   Lock,
   Pickaxe,
   Radio,
   ScrollText,
+  Swords,
   Store,
   Wrench,
 } from 'lucide-react';
-import { MANUFACTURING_RECIPES, SPECTRAL_COLORS } from '../data/commodities';
+import { SPECTRAL_COLORS } from '../data/commodities';
 import {
   ComputedShipStats,
   doesSystemHaveMiningCluster,
+  getPortLedgerSpecs,
   getSystemMiningCooldownStatus,
   getSystemMiningProfile,
   getUnderworldFrontInfo,
+  isBankAvailableAtSystem,
 } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import { GalaxyState, PlayerState, StarSystem } from '../types/game';
 import { soundFX } from '../utils/sound';
+import { RepublicFlag } from './RepublicFlag';
 import { useRightClickBack } from '../utils/rightClickBack';
+import { useTransparentSpaceSprite } from '../utils/transparentSpaceSprite';
 
 type SpotKey = 'planet' | 'station' | 'mining';
 
@@ -62,6 +69,8 @@ interface SystemLandingModalProps {
   onDepart: () => void;
   onOpenMarket: () => void;
   onOpenContracts?: () => void;
+  onOpenFlightSchool?: () => void;
+  onEngageBlockade?: () => void;
   onOpenBank?: () => void;
   onOpenCasino?: (options?: { backRoom?: boolean }) => void;
   onRefuel?: () => void;
@@ -79,6 +88,8 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
   onDepart,
   onOpenMarket,
   onOpenContracts,
+  onOpenFlightSchool,
+  onEngageBlockade,
   onOpenBank,
   onOpenCasino,
   onRefuel,
@@ -124,9 +135,6 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
     galaxy.seed,
     galaxy.systems
   );
-  const localMfgNames = system.manufacturingOutputs
-    .map((rid) => MANUFACTURING_RECIPES.find((r) => r.id === rid)?.outputName)
-    .filter(Boolean) as string[];
 
   const planetSrc = useMemo(() => {
     if (system.imagePath) return system.imagePath;
@@ -152,7 +160,13 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
   const stationSrc = systemArtByName['station_orbital'];
   const miningSrc = systemArtByName['mining_cluster'];
 
+  const clearPlanetSrc = useTransparentSpaceSprite(planetSrc);
+  const clearStationSrc = useTransparentSpaceSprite(stationSrc);
+  const clearMiningSrc = useTransparentSpaceSprite(miningSrc);
+
   const currentDay = galaxy.day ?? 1;
+  const portSpecs = useMemo(() => getPortLedgerSpecs(system), [system]);
+  const canAccessBank = useMemo(() => isBankAvailableAtSystem(system), [system]);
   const miningProfile = useMemo(
     () => getSystemMiningProfile(system, shipStats),
     [system, shipStats]
@@ -172,13 +186,25 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
     planet: {
       title: `${system.name} Prime`,
       sub: `${system.portSpecs?.worldType ?? system.economy} · Class ${system.spectralClass}`,
-      desc: system.description ?? `${system.economy} world under ${system.security} control.`,
+      desc:
+        system.description ??
+        `${system.economy} world under ${formatSecurityLabel(system.security)} control.`,
       rows: [
         { label: 'Economy', value: `${system.economy} · Tier ${system.techLevel}` },
-        { label: 'Population', value: `${system.population}M` },
+        {
+          label: 'Ledger',
+          value: portSpecs.shortLabel,
+          toneClass: portSpecs.isCore ? 'text-cyan-300' : 'text-amber-300',
+        },
+        {
+          label: 'Sales Tax',
+          value: portSpecs.taxLabel,
+          toneClass: portSpecs.isCore ? 'text-amber-300' : 'text-emerald-300',
+        },
+        { label: 'Docking Fee', value: portSpecs.dockingLabel },
         {
           label: 'Security',
-          value: system.security,
+          value: formatSecurityLabel(system.security),
           toneClass:
             system.security === 'Lawless'
               ? 'text-rose-400'
@@ -188,28 +214,41 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
         },
         {
           label: 'Shipyard',
-          value: system.hasShipyard ? 'Drydock Available' : 'No Shipyard',
+          value: system.hasShipyard ? 'Drydock Ready' : 'Fuel Pad Only',
+          toneClass: system.hasShipyard ? 'text-zinc-100' : 'text-zinc-400',
         },
         {
           label: 'Mining Belt',
           value: hasMiningCluster ? 'Active Cluster' : 'None',
           toneClass: hasMiningCluster ? 'text-cyan-300' : 'text-zinc-400',
         },
-        {
-          label: 'Fabrication',
-          value: localMfgNames.length > 0 ? localMfgNames.join(' · ') : 'None',
-        },
       ],
     },
     station: {
       title: system.portSpecs?.dockingBay ?? `${system.name} Orbital`,
-      sub: system.portSpecs?.governance ?? `${system.economy} Port`,
-      desc: system.portSpecs?.localAdvisory ?? 'Docking bays, fuel reserves, and drydock services.',
+      sub: portSpecs.adminLabel,
+      desc: system.portSpecs?.localAdvisory ?? 'Docking bays, fuel reserves, and automated port services.',
       rows: [
-        { label: 'Shipyard', value: system.hasShipyard ? 'Drydock Available' : 'Fuel Pad Only' },
         {
-          label: 'Fabrication',
-          value: localMfgNames.length > 0 ? localMfgNames.join(' · ') : 'No fabrication bays',
+          label: 'Port Ledger',
+          value: portSpecs.adminLabel,
+          toneClass: portSpecs.isCore ? 'text-cyan-300' : 'text-amber-300',
+        },
+        {
+          label: 'Sales Tax',
+          value: portSpecs.taxLabel,
+          toneClass: portSpecs.isCore ? 'text-amber-300' : 'text-emerald-300',
+        },
+        { label: 'Docking Fee', value: portSpecs.dockingLabel },
+        {
+          label: 'Shipyard',
+          value: system.hasShipyard ? 'Drydock Facilities' : 'Basic Fuel Pad Only',
+          toneClass: system.hasShipyard ? 'text-zinc-100' : 'text-zinc-400',
+        },
+        {
+          label: 'Market Model',
+          value: portSpecs.liquidityLabel,
+          toneClass: 'text-zinc-300',
         },
         {
           label: 'Event',
@@ -261,9 +300,9 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-x-0 bottom-[96px] z-50 flex justify-center px-4 sm:px-6 pointer-events-none">
+    <div className="absolute inset-x-0 bottom-[74px] z-50 flex justify-center px-4 sm:px-6 pointer-events-none">
       <div
-        className={`pointer-events-auto relative w-full max-w-[min(940px,calc((100vh-228px)*1.95))] transition-all duration-300 ease-out ${
+        className={`pointer-events-auto relative w-full max-w-[min(920px,calc((100vh-226px)*1.95))] transition-all duration-300 ease-out ${
           openAnim ? 'translate-y-0 opacity-100' : 'translate-y-10 opacity-0'
         }`}
       >
@@ -285,12 +324,23 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                           : 'text-emerald-400'
                       }`}
                     >
-                      {system.security}
+                      {formatSecurityLabel(system.security)}
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>{system.economy}</span>
                     <span aria-hidden="true">·</span>
                     <span>Class {system.spectralClass}</span>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-semibold inline-flex items-center gap-1.5 ${
+                        portSpecs.isCore
+                          ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                          : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                      }`}
+                    >
+                      {portSpecs.isCore && <RepublicFlag size="xs" />}
+                      <span>{portSpecs.shortLabel}</span>
+                    </span>
                   </div>
 
                   <div>
@@ -303,7 +353,7 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                   <p className="text-[11px] text-zinc-200 leading-snug">{active.desc}</p>
 
                   {system.activeEvent && (
-                    <div className="rounded bg-[#080C14]/85 border border-cyan-400/25 px-2 py-1.5 space-y-0.5">
+                    <div className="rounded bg-[#080C14]/85 border border-cyan-400/25 px-2 py-1.5 space-y-1.5">
                       <div
                         className={`flex items-center justify-between gap-2 text-[11px] font-semibold ${
                           system.activeEvent.type === 'Pirate Blockade'
@@ -322,6 +372,16 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                       <p className="text-[10px] text-zinc-300 leading-snug">
                         {system.activeEvent.description}
                       </p>
+                      {system.activeEvent.type === 'Pirate Blockade' && onEngageBlockade && (
+                        <button
+                          type="button"
+                          onClick={() => triggerAction('Engage Pirate Blockade', onEngageBlockade)}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-2 py-1 text-[11px] font-semibold rounded bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/65 text-rose-200 transition-colors cursor-pointer"
+                        >
+                          <Swords className="w-3.5 h-3.5 text-rose-400" />
+                          <span>Engage Pirate Blockade</span>
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -379,11 +439,38 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => triggerAction('Bank', onOpenBank)}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-cyan-950/45 hover:bg-cyan-900/55 border border-cyan-500/35 hover:border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.08)] transition-colors cursor-pointer"
+                        onClick={() => {
+                          if (!canAccessBank) {
+                            soundFX.playAlert();
+                            setStatusNotice(
+                              'Outer Rim Frontier: Too far from Republic territory for a bank branch. Dock in Republic Space.'
+                            );
+                            return;
+                          }
+                          triggerAction('Bank', onOpenBank);
+                        }}
+                        title={
+                          canAccessBank
+                            ? 'Open Republic Bank branch'
+                            : 'Outer Rim Frontier — too far from Republic territory for a bank branch'
+                        }
+                        className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded border transition-colors ${
+                          canAccessBank
+                            ? 'bg-cyan-950/45 hover:bg-cyan-900/55 border-cyan-500/35 hover:border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.08)] cursor-pointer'
+                            : 'bg-[#060E18]/75 border-cyan-500/20 text-zinc-500 cursor-not-allowed'
+                        }`}
                       >
-                        <Landmark className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="truncate">Bank</span>
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <Landmark
+                            className={`w-3.5 h-3.5 ${
+                              canAccessBank ? 'text-amber-400' : 'text-zinc-500'
+                            } shrink-0`}
+                          />
+                          <span className="truncate">Bank</span>
+                        </span>
+                        {!canAccessBank && (
+                          <Lock className="w-3 h-3 text-zinc-500 shrink-0" />
+                        )}
                       </button>
                       <button
                         type="button"
@@ -393,6 +480,21 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                         <Dices className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                         <span className="truncate">Casino</span>
                       </button>
+                      {onOpenFlightSchool && (
+                        <button
+                          type="button"
+                          onClick={() => triggerAction('GTD Flight School', onOpenFlightSchool)}
+                          className="col-span-2 flex items-center justify-between gap-1.5 px-2 py-1 rounded bg-cyan-950/55 hover:bg-cyan-900/65 border border-cyan-400/45 hover:border-cyan-300 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.12)] transition-colors cursor-pointer"
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <GraduationCap className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                            <span className="truncate">GTD Flight School</span>
+                          </span>
+                          <span className="text-[9px] font-mono text-cyan-300">
+                            {(player.licenses ?? []).length}/3 Licenses
+                          </span>
+                        </button>
+                      )}
                     </div>
                   )}
 
@@ -416,11 +518,44 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                       </button>
                       <button
                         type="button"
-                        onClick={() => triggerAction('Shipyard', onOpenShipyard)}
-                        className="col-span-2 flex items-center gap-1.5 px-2 py-1 rounded bg-cyan-950/45 hover:bg-cyan-900/55 border border-cyan-500/35 hover:border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.08)] transition-colors cursor-pointer"
+                        onClick={() => {
+                          if (!system.hasShipyard) {
+                            soundFX.playAlert();
+                            setStatusNotice(
+                              'Outer Rim fuel & patch pad only — drydock shipyards only operate in central Republic Space.'
+                            );
+                            return;
+                          }
+                          triggerAction('Shipyard', onOpenShipyard);
+                        }}
+                        title={
+                          system.hasShipyard
+                            ? 'Drydock Shipyard & Outfitting'
+                            : 'Outer Rim pad only — too far from Republic territory for drydock shipyards'
+                        }
+                        className={`col-span-2 flex items-center justify-between gap-1.5 px-2 py-1 rounded border transition-colors ${
+                          system.hasShipyard
+                            ? 'bg-cyan-950/45 hover:bg-cyan-900/55 border-cyan-500/35 hover:border-cyan-400 text-cyan-100 shadow-[0_0_10px_rgba(6,182,212,0.08)] cursor-pointer'
+                            : 'bg-[#060E18]/75 border-cyan-500/20 text-zinc-400 cursor-pointer'
+                        }`}
                       >
-                        <Anchor className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                        <span className="truncate">Shipyard & Outfitting</span>
+                        <span className="flex items-center gap-1.5 min-w-0">
+                          <Anchor
+                            className={`w-3.5 h-3.5 ${
+                              system.hasShipyard ? 'text-amber-400' : 'text-zinc-500'
+                            } shrink-0`}
+                          />
+                          <span className="truncate">
+                            {system.hasShipyard
+                              ? 'Shipyard & Outfitting'
+                              : 'Fuel & Patch Pad (No Drydock)'}
+                          </span>
+                        </span>
+                        {!system.hasShipyard && (
+                          <span className="text-[9px] font-mono text-zinc-400 uppercase px-1 rounded bg-[#070E18] border border-cyan-500/20">
+                            Pad Only
+                          </span>
+                        )}
                       </button>
                     </div>
                   )}
@@ -477,147 +612,164 @@ export const SystemLandingModal: React.FC<SystemLandingModalProps> = ({
                 </div>
               </div>
 
-              {/* Center Planet + Station (open holo space) */}
-              <div
-                className={`${
-                  hasMiningCluster ? 'col-span-4' : 'col-span-7'
-                } relative flex items-center justify-center overflow-hidden`}
-              >
-                {!hasMiningCluster && (
-                  <div className="pointer-events-none absolute top-2 right-2 z-10 px-2 py-0.5 rounded bg-[#080C14]/65 border border-cyan-500/20 text-[10px] font-mono text-cyan-300/60">
-                    No Mining Belt
-                  </div>
-                )}
-
+              {/* Right-hand Static Deep-Space Viewport (Planet + Station + optional Mining Cluster) */}
+              <div className="col-span-7 relative rounded-[10px] border border-cyan-500/20 overflow-hidden system-space-backdrop">
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute rounded-full border border-cyan-400/15 shadow-[0_0_24px_rgba(34,211,238,0.08)] ${
-                    hasMiningCluster
-                      ? 'w-44 h-44 md:w-52 md:h-52 -translate-x-2 -translate-y-4'
-                      : 'w-56 h-56 md:w-64 md:h-64 -translate-x-4 -translate-y-3'
-                  }`}
+                  className="pointer-events-none absolute inset-0 system-space-stars opacity-90"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full opacity-25 blur-2xl"
+                  style={{
+                    background: `radial-gradient(circle, ${spectral.glow} 0%, transparent 70%)`,
+                  }}
                 />
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundFX.playClick();
-                    setSpot('planet');
-                  }}
-                  className={`relative z-10 flex flex-col items-center cursor-pointer group ${
-                    hasMiningCluster
-                      ? '-translate-x-2 -translate-y-5'
-                      : '-translate-x-5 -translate-y-4'
-                  }`}
-                >
-                  {!imgBroken.planet && planetSrc ? (
-                    <img
-                      src={planetSrc}
-                      alt={system.name}
-                      onError={() => breakImg('planet')}
-                      className={`object-contain rounded-full drop-shadow-[0_0_18px_rgba(34,211,238,0.25)] group-hover:scale-105 transition-transform ${
-                        hasMiningCluster
-                          ? 'w-32 h-32 md:w-40 md:h-40'
-                          : 'w-36 h-36 md:w-44 md:h-44'
-                      }`}
-                    />
-                  ) : (
-                    <div
-                      className={`rounded-full border border-cyan-500/40 ${
-                        hasMiningCluster
-                          ? 'w-32 h-32 md:w-40 md:h-40'
-                          : 'w-36 h-36 md:w-44 md:h-44'
-                      }`}
-                      style={{
-                        background: `radial-gradient(circle at 30% 30%, ${spectral.core}, #0B0F17 75%)`,
-                      }}
-                    />
-                  )}
-                  <span
-                    className={`mt-1.5 px-2.5 py-0.5 text-[11px] rounded border transition-colors ${
-                      spot === 'planet'
-                        ? 'bg-cyan-950/90 border-cyan-400 text-amber-300 shadow-[0_0_12px_rgba(6,182,212,0.28)]'
-                        : 'bg-[#0E131D]/85 border-cyan-500/35 text-cyan-100 shadow-[0_0_8px_rgba(6,182,212,0.15)]'
-                    }`}
+                <div className="relative z-10 h-full grid grid-cols-7 gap-2.5 p-2">
+                  {/* Planet + Station Stage */}
+                  <div
+                    className={`${
+                      hasMiningCluster ? 'col-span-4' : 'col-span-7'
+                    } relative flex items-center justify-center overflow-hidden`}
                   >
-                    {system.name}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundFX.playClick();
-                    setSpot('station');
-                  }}
-                  className={`absolute z-20 flex flex-col items-center cursor-pointer group ${
-                    hasMiningCluster
-                      ? 'bottom-1 right-1 sm:bottom-2 sm:right-2'
-                      : 'bottom-2 right-3 sm:bottom-4 sm:right-7'
-                  }`}
-                >
-                  {!imgBroken.station && stationSrc ? (
-                    <img
-                      src={stationSrc}
-                      alt="Orbital Station"
-                      onError={() => breakImg('station')}
-                      className={`object-contain drop-shadow-[0_0_14px_rgba(34,211,238,0.3)] group-hover:scale-105 transition-transform ${
-                        hasMiningCluster
-                          ? 'w-20 h-14 md:w-24 md:h-16'
-                          : 'w-24 h-16 md:w-28 md:h-20'
-                      }`}
-                    />
-                  ) : (
-                    <div className="w-20 h-12 rounded bg-[#0E131D] border border-cyan-400/60" />
-                  )}
-                  <span
-                    className={`mt-0.5 px-2 py-0.5 text-[10px] rounded border transition-colors ${
-                      spot === 'station'
-                        ? 'bg-cyan-950/90 border-cyan-400 text-amber-300 shadow-[0_0_12px_rgba(6,182,212,0.28)]'
-                        : 'bg-[#0E131D]/85 border-cyan-500/35 text-cyan-200'
-                    }`}
-                  >
-                    Station
-                  </span>
-                </button>
-              </div>
-
-              {/* Right Mining Cluster (only in systems with an asteroid mining cluster) */}
-              {hasMiningCluster && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundFX.playClick();
-                    setSpot('mining');
-                  }}
-                  className={`col-span-3 rounded-[8px] border p-2 flex flex-col items-center justify-between cursor-pointer transition-colors ${
-                    spot === 'mining'
-                      ? 'bg-cyan-950/30 border-cyan-400/60 shadow-[inset_0_0_16px_rgba(34,211,238,0.1)]'
-                      : 'bg-[#090D14]/45 border-cyan-500/20 hover:border-cyan-400/45'
-                  }`}
-                >
-                  <div className="flex-1 w-full flex items-center justify-center overflow-hidden">
-                    {!imgBroken.mining && miningSrc ? (
-                      <img
-                        src={miningSrc}
-                        alt="Mining Cluster"
-                        onError={() => breakImg('mining')}
-                        className="max-h-28 w-full object-contain drop-shadow-[0_0_10px_rgba(34,211,238,0.18)]"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 rounded-full bg-[#0E131D] border border-cyan-500/35" />
+                    {!hasMiningCluster && (
+                      <div className="pointer-events-none absolute top-1 right-1 z-10 px-2 py-0.5 rounded bg-[#040810]/75 border border-cyan-500/25 text-[10px] font-mono text-cyan-300/70">
+                        No Mining Belt
+                      </div>
                     )}
+
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute rounded-full border border-cyan-400/20 shadow-[0_0_24px_rgba(34,211,238,0.1)] ${
+                        hasMiningCluster
+                          ? 'w-44 h-44 md:w-52 md:h-52 -translate-x-2 -translate-y-4'
+                          : 'w-56 h-56 md:w-64 md:h-64 -translate-x-5 -translate-y-3'
+                      }`}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setSpot('planet');
+                      }}
+                      className={`relative z-10 flex flex-col items-center cursor-pointer group ${
+                        hasMiningCluster
+                          ? '-translate-x-2 -translate-y-5'
+                          : '-translate-x-6 -translate-y-4'
+                      }`}
+                    >
+                      {!imgBroken.planet && clearPlanetSrc ? (
+                        <img
+                          src={clearPlanetSrc}
+                          alt={system.name}
+                          onError={() => breakImg('planet')}
+                          className={`object-contain drop-shadow-[0_0_20px_rgba(34,211,238,0.25)] group-hover:scale-105 transition-transform ${
+                            hasMiningCluster
+                              ? 'w-44 h-28 md:w-52 md:h-32'
+                              : 'w-48 h-28 md:w-56 md:h-36'
+                          }`}
+                        />
+                      ) : (
+                        <div
+                          className={`rounded-full border border-cyan-500/40 ${
+                            hasMiningCluster
+                              ? 'w-28 h-28 md:w-32 md:h-32'
+                              : 'w-32 h-32 md:w-36 md:h-36'
+                          }`}
+                          style={{
+                            background: `radial-gradient(circle at 30% 30%, ${spectral.core}, #0B0F17 75%)`,
+                          }}
+                        />
+                      )}
+                      <span
+                        className={`mt-1 px-2.5 py-0.5 text-[11px] rounded border transition-colors ${
+                          spot === 'planet'
+                            ? 'bg-cyan-950/90 border-cyan-400 text-amber-300 shadow-[0_0_12px_rgba(6,182,212,0.28)]'
+                            : 'bg-[#070E18]/85 border-cyan-500/35 text-cyan-100 shadow-[0_0_8px_rgba(6,182,212,0.15)]'
+                        }`}
+                      >
+                        {system.name}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setSpot('station');
+                      }}
+                      className={`absolute z-20 flex flex-col items-center cursor-pointer group ${
+                        hasMiningCluster
+                          ? 'bottom-0 right-0 sm:bottom-1 sm:right-1'
+                          : 'bottom-1 right-2 sm:bottom-3 sm:right-6'
+                      }`}
+                    >
+                      {!imgBroken.station && clearStationSrc ? (
+                        <img
+                          src={clearStationSrc}
+                          alt="Orbital Station"
+                          onError={() => breakImg('station')}
+                          className={`object-contain drop-shadow-[0_0_14px_rgba(34,211,238,0.28)] group-hover:scale-105 transition-transform ${
+                            hasMiningCluster
+                              ? 'w-28 h-16 md:w-32 md:h-20'
+                              : 'w-32 h-20 md:w-36 md:h-24'
+                          }`}
+                        />
+                      ) : (
+                        <div className="w-20 h-12 rounded bg-[#070E18] border border-cyan-400/60" />
+                      )}
+                      <span
+                        className={`mt-0.5 px-2 py-0.5 text-[10px] rounded border transition-colors ${
+                          spot === 'station'
+                            ? 'bg-cyan-950/90 border-cyan-400 text-amber-300 shadow-[0_0_12px_rgba(6,182,212,0.28)]'
+                            : 'bg-[#070E18]/85 border-cyan-500/35 text-cyan-200'
+                        }`}
+                      >
+                        Station
+                      </span>
+                    </button>
                   </div>
-                  <div className="text-center">
-                    <div className="text-xs font-semibold text-amber-400 drop-shadow-[0_0_6px_rgba(251,191,36,0.3)]">
-                      Mining Cluster
-                    </div>
-                    <div className="text-[10px] text-cyan-300/75">
-                      {isMiningReady ? 'Ready to Mine' : `Cooldown (${remainingMiningDays}d)`}
-                    </div>
-                  </div>
-                </button>
-              )}
+
+                  {/* Right Mining Cluster (floats directly in space without a card box) */}
+                  {hasMiningCluster && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        soundFX.playClick();
+                        setSpot('mining');
+                      }}
+                      className="col-span-3 p-2 flex flex-col items-center justify-center gap-1.5 cursor-pointer group"
+                    >
+                      <div className="w-full flex items-center justify-center">
+                        {!imgBroken.mining && clearMiningSrc ? (
+                          <img
+                            src={clearMiningSrc}
+                            alt="Mining Cluster"
+                            onError={() => breakImg('mining')}
+                            className="max-h-36 w-full object-contain drop-shadow-[0_0_12px_rgba(34,211,238,0.22)] group-hover:scale-105 transition-transform"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-full bg-[#0E131D] border border-cyan-500/35" />
+                        )}
+                      </div>
+                      <span
+                        className={`px-2.5 py-0.5 text-[11px] rounded border transition-colors text-center ${
+                          spot === 'mining'
+                            ? 'bg-cyan-950/90 border-cyan-400 text-amber-300 shadow-[0_0_12px_rgba(6,182,212,0.28)]'
+                            : 'bg-[#070E18]/85 border-cyan-500/35 text-cyan-100 group-hover:border-cyan-400/70'
+                        }`}
+                      >
+                        Mining Cluster ·{' '}
+                        <span className={isMiningReady ? 'text-emerald-300' : 'text-amber-300'}>
+                          {isMiningReady ? 'Ready' : `${remainingMiningDays}d`}
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           </div>
 

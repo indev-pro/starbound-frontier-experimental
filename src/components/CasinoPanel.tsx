@@ -16,6 +16,7 @@ import {
   Zap,
   Rocket,
 } from 'lucide-react';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import { PlayerState, StarSystem } from '../types/game';
 import { CASINO_IMAGES } from '../data/casinoAssets';
 import { soundFX } from '../utils/sound';
@@ -986,7 +987,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
             }`}
           />
         ) : (
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_65%,rgba(15,79,72,0.85)_0%,rgba(7,37,38,0.8)_45%,rgba(11,11,12,0.75)_85%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_65%,rgba(15,79,72,0.85)_0%,rgba(7,37,38,0.8)_45%,rgba(3,7,14,0.8)_85%)]" />
         )}
 
         {CASINO_IMAGES.gameTable && !imgErrors.gameTable && (
@@ -1006,7 +1007,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(11,11,12,0.88) 0%, rgba(11,11,12,0.42) 26%, rgba(11,11,12,0.18) 56%, rgba(11,11,12,0.56) 100%)',
+              'linear-gradient(180deg, rgba(3,7,14,0.88) 0%, rgba(3,7,14,0.42) 26%, rgba(3,7,14,0.18) 56%, rgba(3,7,14,0.58) 100%)',
           }}
         />
       </div>
@@ -1018,7 +1019,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
             <div className="text-[11px] text-zinc-300/90 flex items-center gap-2">
               <span>{system.name} Cantina</span>
               <span aria-hidden="true">·</span>
-              <span>{system.security}</span>
+              <span>{formatSecurityLabel(system.security)}</span>
               <span aria-hidden="true">·</span>
               <span className="font-mono tabular-nums text-zinc-200">
                 Max Table Bet: {tableMax.toLocaleString()} cr
@@ -1060,8 +1061,8 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
               }}
               className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[12px] border text-[11px] font-sans font-medium transition-colors ${
                 ledgerOpen
-                  ? 'bg-[#0E0E10] border-amber-400 text-amber-200'
-                  : 'bg-[#161618] border-[#242428] text-zinc-300 hover:border-[#242428] hover:text-zinc-100'
+                  ? 'bg-[#081322] border-amber-400 text-amber-200'
+                  : 'bg-[#040810] border-cyan-500/30 text-zinc-300 hover:border-cyan-400/55 hover:text-cyan-100'
               }`}
             >
               <ScrollText className="w-3.5 h-3.5 text-amber-400" />
@@ -1077,7 +1078,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
 
         {/* Single Horizontal Game Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#161618] border border-[#242428] rounded-[12px] shadow-lg">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] shadow-lg">
             {[
               { id: 'dice', label: 'Nebula Dice', Icon: Dices },
               { id: 'blackjack', label: 'Blackjack 21', Icon: Spade },
@@ -1096,8 +1097,8 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   }}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[8px] transition-colors ${
                     active
-                      ? 'bg-[#0E0E10] text-zinc-50 border border-[#242428] shadow-inner'
-                      : 'text-zinc-400 hover:text-zinc-100 border border-transparent'
+                      ? 'bg-[#081322] text-cyan-100 border border-cyan-400/45 shadow-inner'
+                      : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 text-amber-400 shrink-0" />
@@ -1111,7 +1112,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
             <button
               type="button"
               onClick={handleClearTable}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] bg-[#161618] border border-[#242428] text-[11px] font-medium text-zinc-300 hover:text-zinc-100 hover:border-[#242428] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] bg-[#040810]/95 border border-cyan-500/30 text-[11px] font-medium text-zinc-300 hover:text-cyan-100 hover:border-cyan-400/55 transition-colors"
             >
               <Eraser className="w-3.5 h-3.5 text-zinc-400" />
               <span>Clear Table</span>
@@ -1122,8 +1123,8 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
 
       {/* Collapsible Floating Table Ledger Popover (Unobtrusive) */}
       {ledgerOpen && (
-        <aside className="absolute top-24 right-4 lg:right-6 z-30 w-72 max-h-72 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 shadow-2xl flex flex-col gap-2.5">
-          <div className="flex items-center justify-between border-b border-[#242428] pb-2 shrink-0">
+        <aside className="absolute top-24 right-4 lg:right-6 z-30 w-72 max-h-72 bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[12px] py-[14px] px-4 shadow-[0_0_28px_rgba(6,182,212,0.18)] flex flex-col gap-2.5">
+          <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2 shrink-0">
             <div>
               <h3 className="text-xs font-semibold text-zinc-100">Table Ledger</h3>
               <p className="text-[11px] text-zinc-400">Recent wagers this session</p>
@@ -1131,7 +1132,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
             <button
               type="button"
               onClick={() => setLedgerOpen(false)}
-              className="p-1 rounded text-zinc-400 hover:text-zinc-100 hover:bg-[#0E0E10]"
+              className="p-1 rounded text-zinc-400 hover:text-cyan-100 hover:bg-[#070E18]"
               aria-label="Close ledger"
             >
               <X className="w-3.5 h-3.5" />
@@ -1147,7 +1148,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
               {history.map((item) => (
                 <div
                   key={item.id}
-                  className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between gap-2 text-xs"
+                  className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between gap-2 text-xs"
                 >
                   <div className="min-w-0">
                     <div className="font-medium text-zinc-200 truncate">{item.game}</div>
@@ -1178,11 +1179,11 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
         {activeGame === 'dice' && (
           <div className="w-full max-w-xl flex flex-col items-center gap-3.5">
             {/* Holo-Dice Center Stage */}
-            <div className="flex items-center justify-center gap-5 sm:gap-7 py-[14px] px-4 rounded-[12px] bg-[#161618] border border-[#242428]">
+            <div className="flex items-center justify-center gap-5 sm:gap-7 py-[14px] px-4 rounded-[12px] bg-[#040810]/95 border border-cyan-500/30 shadow-[0_0_24px_rgba(6,182,212,0.12)]">
               {diceValues.map((val, idx) => (
                 <div key={idx} className="relative flex flex-col items-center gap-1.5">
                   <div
-                    className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-[12px] overflow-hidden border border-[#242428] bg-[#0E0E10] flex items-center justify-center transition-transform duration-150 ${
+                    className={`relative w-16 h-16 sm:w-20 sm:h-20 rounded-[12px] overflow-hidden border border-cyan-500/30 bg-[#070E18] flex items-center justify-center transition-transform duration-150 ${
                       diceRolling ? 'scale-95 rotate-6 opacity-75' : 'scale-100 rotate-0 opacity-100'
                     }`}
                   >
@@ -1202,7 +1203,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                 </div>
               ))}
 
-              <div className="pl-5 border-l border-[#242428] text-left">
+              <div className="pl-5 border-l border-cyan-500/20 text-left">
                 <div className="text-[11px] uppercase tracking-wider text-zinc-400">
                   Sum
                 </div>
@@ -1229,8 +1230,8 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   }}
                   className={`py-[14px] px-4 rounded-[12px] border text-left transition-colors ${
                     dicePick === opt.id
-                      ? 'bg-[#0E0E10] border-amber-400 text-zinc-50 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
-                      : 'bg-[#161618] border-[#242428] text-zinc-300 hover:border-[#242428]'
+                      ? 'bg-[#081322] border-amber-400 text-zinc-50 shadow-[0_0_16px_rgba(251,191,36,0.25)]'
+                      : 'bg-[#040810]/95 border-cyan-500/25 text-zinc-300 hover:border-cyan-400/50'
                   }`}
                 >
                   <div className="text-xs font-semibold">{opt.label}</div>
@@ -1247,14 +1248,14 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                 type="button"
                 disabled={player.credits < 1 || diceRolling}
                 onClick={handleRollDice}
-                className="px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
+                className="px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
               >
                 {diceRolling
                   ? 'Rolling Holo-Dice...'
                   : `Roll Dice (${Math.min(diceBet, player.credits, tableMax).toLocaleString()} cr)`}
               </button>
               {diceOutcomeText && (
-                <div className="text-xs font-medium text-zinc-100 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 tabular-nums">
+                <div className="text-xs font-medium text-zinc-100 bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] py-[14px] px-4 tabular-nums">
                   {diceOutcomeText}
                 </div>
               )}
@@ -1267,7 +1268,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
           <div className="w-full max-w-2xl flex flex-col items-center gap-3">
             {/* Dealer Zone */}
             <div className="w-full flex flex-col items-center gap-1.5">
-              <div className="flex items-center gap-3 text-xs text-zinc-300 bg-[#161618] px-3 py-1 rounded-[12px] border border-[#242428]">
+              <div className="flex items-center gap-3 text-xs text-zinc-300 bg-[#040810]/95 px-3 py-1 rounded-[12px] border border-cyan-500/30">
                 <span>Station Dealer</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums text-amber-300">
@@ -1307,7 +1308,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
             <div className="w-full flex flex-col items-center gap-1.5">
               <div className="flex items-center justify-center gap-2 min-h-[96px]">
                 {bjPlayerCards.length === 0 ? (
-                  <div className="py-[14px] px-4 rounded-[12px] border border-[#242428] text-xs text-zinc-300 bg-[#161618]">
+                  <div className="py-[14px] px-4 rounded-[12px] border border-cyan-500/30 text-xs text-zinc-300 bg-[#040810]/95">
                     Dealer stands on 17 · Natural Blackjack pays 3:2
                   </div>
                 ) : (
@@ -1322,7 +1323,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   ))
                 )}
               </div>
-              <div className="flex items-center gap-3 text-xs text-zinc-200 bg-[#161618] px-3 py-1 rounded-[12px] border border-[#242428]">
+              <div className="flex items-center gap-3 text-xs text-zinc-200 bg-[#040810]/95 px-3 py-1 rounded-[12px] border border-cyan-500/30">
                 <span>Your Hand</span>
                 <span aria-hidden="true">·</span>
                 <span className="font-mono tabular-nums text-zinc-50 font-semibold">
@@ -1353,7 +1354,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   <button
                     type="button"
                     onClick={handleBjStand}
-                    className="px-5 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:bg-[#161618] transition-colors shadow-lg"
+                    className="px-5 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 transition-colors shadow-lg"
                   >
                     Stand
                   </button>
@@ -1364,7 +1365,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                       player.credits < bjActiveWager * 2
                     }
                     onClick={handleBjDouble}
-                    className="px-4 py-2 text-xs font-medium rounded-lg bg-[#0E0E10] border border-cyan-400/50 text-cyan-200 hover:bg-[#161618] disabled:opacity-35 disabled:cursor-not-allowed transition-colors shadow-lg"
+                    className="px-4 py-2 text-xs font-medium rounded-lg bg-[#070E18] border border-cyan-400/50 text-cyan-200 hover:bg-cyan-950/50 disabled:opacity-35 disabled:cursor-not-allowed transition-colors shadow-lg"
                   >
                     Double Down
                   </button>
@@ -1374,13 +1375,13 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   type="button"
                   disabled={player.credits < 1}
                   onClick={handleDealBlackjack}
-                  className="px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
+                  className="px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
                 >
                   Deal Hand ({Math.min(bjBet, player.credits, tableMax).toLocaleString()} cr)
                 </button>
               )}
 
-              <div className="text-xs text-zinc-100 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4">
+              <div className="text-xs text-zinc-100 bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] py-[14px] px-4">
                 {bjMessage}
               </div>
             </div>
@@ -1390,13 +1391,13 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
         {/* GAME 3: VOID SPINNER (SLOTS) */}
         {activeGame === 'slots' && (
           <div className="w-full max-w-xl flex flex-col items-center gap-3.5">
-            <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full py-[14px] px-4 rounded-[12px] bg-[#161618] border border-[#242428]">
+            <div className="grid grid-cols-3 gap-3 sm:gap-4 w-full py-[14px] px-4 rounded-[12px] bg-[#040810]/95 border border-cyan-500/30 shadow-[0_0_24px_rgba(6,182,212,0.12)]">
               {reels.map((symIdx, idx) => {
                 const sym = SLOT_SYMBOLS[symIdx];
                 return (
                   <div
                     key={idx}
-                    className={`h-24 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex flex-col items-center justify-center transition-opacity ${
+                    className={`h-24 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex flex-col items-center justify-center transition-opacity ${
                       slotSpinning ? 'opacity-50' : 'opacity-100'
                     }`}
                   >
@@ -1411,7 +1412,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-mono tabular-nums bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4">
+            <div className="flex flex-wrap items-center justify-center gap-3 text-[11px] font-mono tabular-nums bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] py-[14px] px-4">
               {SLOT_SYMBOLS.map((s) => (
                 <div key={s.id} className="flex items-center gap-1">
                   <span className={`font-semibold ${s.color}`}>{s.label}</span>
@@ -1427,7 +1428,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                 type="button"
                 disabled={player.credits < 1 || slotSpinning}
                 onClick={handleSpinSlots}
-                className="inline-flex items-center gap-2 px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
+                className="inline-flex items-center gap-2 px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
               >
                 <RotateCw className={`w-3.5 h-3.5 ${slotSpinning ? 'animate-spin' : ''}`} />
                 <span>
@@ -1437,7 +1438,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                 </span>
               </button>
               {slotResult && (
-                <div className="text-xs font-medium text-zinc-100 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 tabular-nums">
+                <div className="text-xs font-medium text-zinc-100 bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] py-[14px] px-4 tabular-nums">
                   {slotResult}
                 </div>
               )}
@@ -1449,7 +1450,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
         {activeGame === 'poker' && (
           <div className="w-full max-w-2xl flex flex-col items-center gap-3">
             {/* Compact Paytable Strip */}
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 text-zinc-300">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-mono tabular-nums bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] py-[14px] px-4 text-zinc-300">
               <span><strong className="text-amber-300">Royal</strong> 250x</span>
               <span><strong className="text-cyan-300">Str Flush</strong> 50x</span>
               <span><strong className="text-emerald-300">4-Kind</strong> 25x</span>
@@ -1489,7 +1490,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
 
             {/* Live Hand Readout Banner */}
             {pokerPhase !== 'betting' && pokerLiveEval && (
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#161618] border border-[#242428] text-xs font-medium text-amber-200 tabular-nums">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#040810]/95 border border-cyan-500/30 text-xs font-medium text-amber-200 tabular-nums">
                 Cosmic Poker: {pokerLiveEval.label}
                 {pokerLiveEval.multiplier > 0 ? ` · ${pokerLiveEval.multiplier}x` : ''}
                 {pokerPhase === 'holding' ? ` · Stake ${pokerActiveWager.toLocaleString()} cr` : ''}
@@ -1513,7 +1514,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                       soundFX.playCardSnap();
                       setPokerHeld([true, true, true, true, true]);
                     }}
-                    className="px-3.5 py-2.5 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-200 hover:bg-[#161618] hover:border-[#242428] transition-colors"
+                    className="px-3.5 py-2.5 text-xs font-medium rounded-lg bg-[#070E18] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 transition-colors"
                   >
                     Hold All
                   </button>
@@ -1523,13 +1524,13 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   type="button"
                   disabled={player.credits < 1}
                   onClick={handleDealPoker}
-                  className="px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
+                  className="px-7 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
                 >
                   Deal Cosmic Hand ({Math.min(pokerBet, player.credits, tableMax).toLocaleString()} cr)
                 </button>
               )}
 
-              <div className="text-xs text-zinc-100 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4">
+              <div className="text-xs text-zinc-100 bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] py-[14px] px-4">
                 {pokerMessage}
               </div>
             </div>
@@ -1540,8 +1541,8 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
         {activeGame === 'lotto' && (
           <div className="w-full max-w-xl flex flex-col items-center gap-3">
             {/* Metallic Scratch Lotto Ticket Card */}
-            <div className="w-full max-w-md rounded-[12px] bg-[#161618] border border-[#242428] shadow-[0_14px_34px_rgba(0,0,0,0.7)] py-[14px] px-4">
-              <div className="flex items-center justify-between border-b border-[#242428] pb-2 mb-2.5">
+            <div className="w-full max-w-md rounded-[12px] bg-[#040810]/95 border border-cyan-500/30 shadow-[0_14px_34px_rgba(0,0,0,0.7)] py-[14px] px-4">
+              <div className="flex items-center justify-between border-b border-cyan-500/20 pb-2 mb-2.5">
                 <div>
                   <div
                     className="text-xs font-bold tracking-wider uppercase text-zinc-100"
@@ -1588,7 +1589,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                               scratchLottoCell(idx);
                             }
                           }}
-                          className="relative h-16 sm:h-[70px] rounded-lg overflow-hidden border border-zinc-500/80 hover:border-amber-300/80 transition-transform active:scale-95 cursor-crosshair shadow-inner group"
+                          className="relative h-16 sm:h-[70px] rounded-lg overflow-hidden border border-cyan-500/40 hover:border-amber-300/80 transition-transform active:scale-95 cursor-crosshair shadow-inner group"
                           aria-label={`Scratch panel ${idx + 1}`}
                         >
                           {CASINO_IMAGES.scratchFoil && !imgErrors.scratchFoil ? (
@@ -1619,8 +1620,8 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                           isWinningCell
                             ? 'bg-emerald-950/90 border-amber-400 ring-2 ring-amber-400/50 shadow-[0_0_16px_rgba(251,191,36,0.35)]'
                             : pairPending
-                            ? 'bg-[#161618] border-cyan-400/70'
-                            : 'bg-[#0E0E10] border-[#242428]'
+                            ? 'bg-[#081322] border-cyan-400/70'
+                            : 'bg-[#070E18] border-cyan-500/25'
                         }`}
                       >
                         {renderLottoIcon(
@@ -1640,7 +1641,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   Array.from({ length: 9 }).map((_, idx) => (
                     <div
                       key={idx}
-                      className="relative h-16 sm:h-[70px] rounded-lg overflow-hidden border border-[#242428] opacity-85"
+                      className="relative h-16 sm:h-[70px] rounded-lg overflow-hidden border border-cyan-500/25 opacity-85"
                     >
                       {CASINO_IMAGES.scratchFoil && !imgErrors.scratchFoil ? (
                         <img
@@ -1659,7 +1660,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
               </div>
 
               {/* Ticket Footer */}
-              <div className="mt-2.5 pt-2 border-t border-[#242428] flex items-center justify-between text-[11px] font-mono tabular-nums text-zinc-400">
+              <div className="mt-2.5 pt-2 border-t border-cyan-500/20 flex items-center justify-between text-[11px] font-mono tabular-nums text-zinc-400">
                 <span>1x Fuel · 2x Coil · 4x Alloy · 10x Core · 25x Apex</span>
               </div>
             </div>
@@ -1679,14 +1680,14 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                   type="button"
                   disabled={player.credits < Math.min(Math.max(100, lottoBet), tableMax)}
                   onClick={handleBuyLottoTicket}
-                  className="px-6 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
+                  className="px-6 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors shadow-lg tabular-nums"
                 >
                   {lottoTicket ? 'Buy Next Ticket' : 'Buy Ticket'} (
                   {Math.min(Math.max(100, lottoBet), tableMax).toLocaleString()} cr)
                 </button>
               )}
 
-              <div className="text-xs text-zinc-100 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4">
+              <div className="text-xs text-zinc-100 bg-[#040810]/95 border border-cyan-500/30 rounded-[12px] py-[14px] px-4">
                 {lottoMessage}
               </div>
             </div>
@@ -1696,7 +1697,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
 
       {/* Bottom-Left Tactile Chip Tray (Matches Mockup Rail Placement) */}
       <div className="relative sm:absolute sm:bottom-3.5 sm:left-5 z-20 px-4 pb-3 sm:p-0 flex items-center justify-center sm:justify-start">
-        <div className="inline-flex items-center gap-2 py-[14px] px-4 rounded-[12px] bg-[#161618] border border-[#242428] shadow-[0_8px_24px_rgba(0,0,0,0.65)]">
+        <div className="inline-flex items-center gap-2 py-[14px] px-4 rounded-[12px] bg-[#040810]/95 border border-cyan-500/30 shadow-[0_8px_24px_rgba(0,0,0,0.65)]">
           <div className="flex items-center gap-1.5">
             {betPresets
               .filter((amt) => (activeGame === 'lotto' ? amt >= 100 : true))
@@ -1730,7 +1731,7 @@ export const CasinoPanel: React.FC<CasinoPanelProps> = ({
                 );
               })}
           </div>
-          <div className="pl-2 border-l border-[#242428] text-right">
+          <div className="pl-2 border-l border-cyan-500/20 text-right">
             <div className="text-[9px] uppercase tracking-wider text-zinc-400">
               {chipsLocked ? 'Locked' : activeGame === 'lotto' ? 'Ticket' : 'Wager'}
             </div>

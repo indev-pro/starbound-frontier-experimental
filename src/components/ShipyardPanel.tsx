@@ -10,6 +10,7 @@ import {
   getFuelUnitCost,
   REPAIR_COST_PER_POINT,
 } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import { PlayerState, StarSystem } from '../types/game';
 import { soundFX } from '../utils/sound';
 
@@ -71,17 +72,17 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
   const transferFee = selectedTransferIds.length * MODULE_TRANSFER_FEE;
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#161618] p-4 lg:p-6">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#03070E] p-4 lg:p-6">
       <div className="max-w-[1320px] w-full mx-auto flex-1 min-h-0 flex flex-col gap-4">
         {/* Header */}
-        <div className="shrink-0 border-b border-[#242428] pb-3.5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="shrink-0 border-b border-cyan-500/25 pb-3.5 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-xs text-zinc-400 flex flex-wrap items-center gap-1.5">
               <span>{system.name}</span>
               <span aria-hidden="true">·</span>
               <span>{system.hasShipyard ? 'Full Drydock Facilities' : 'Basic Docking Pad'}</span>
               <span aria-hidden="true">·</span>
-              <span>{system.security}</span>
+              <span>{formatSecurityLabel(system.security)}</span>
             </div>
             <h1
               className="text-2xl font-bold text-zinc-50 mt-0.5"
@@ -98,8 +99,8 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
         {/* Active Vessel Status & Maintenance Row */}
         <div className="shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
           {/* Current Ship Summary */}
-          <div className="lg:col-span-6 bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 flex items-center gap-4">
-            <div className="w-20 h-20 rounded-[12px] bg-[#161618] border border-[#242428] shrink-0 overflow-hidden flex items-center justify-center">
+          <div className="lg:col-span-6 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 flex items-center gap-4 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
+            <div className="w-20 h-20 rounded-[12px] bg-[#070E18] border border-cyan-500/25 shrink-0 overflow-hidden flex items-center justify-center">
               {shipStats.imagePath && (
                 <img
                   src={shipStats.imagePath}
@@ -150,7 +151,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
 
           {/* Fuel & Hull Maintenance */}
           <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-3">
+            <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
               <div>
                 <div className="flex items-center justify-between text-xs text-zinc-400">
                   <span className="inline-flex items-center gap-1.5 font-medium text-zinc-200">
@@ -175,7 +176,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                     affordableFuel * fuelPricePerUnit
                   );
                 }}
-                className="w-full px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#161618] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors"
+                className="w-full px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:border disabled:border-cyan-500/20 disabled:cursor-not-allowed transition-colors"
               >
                 {fuelNeeded === 0
                   ? 'Tank Full'
@@ -185,7 +186,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
               </button>
             </div>
 
-            <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-3">
+            <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
               <div>
                 <div className="flex items-center justify-between text-xs text-zinc-400">
                   <span className="inline-flex items-center gap-1.5 font-medium text-zinc-200">
@@ -210,7 +211,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                     affordableRepair * repairCostPerPoint
                   );
                 }}
-                className="w-full px-4 py-2 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-zinc-100 hover:bg-[#0E0E10] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full px-4 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {hullDamage === 0
                   ? 'Hull Intact'
@@ -224,10 +225,8 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
 
         {/* Drydock Notice if not a full shipyard */}
         {!system.hasShipyard ? (
-          <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 text-sm text-zinc-400">
-            {system.name} only operates a basic orbital fueling pad. Travel to a Trade
-            Hub, Industrial, or High-Tech system with drydock facilities to purchase
-            upgrades or commission new ship hulls.
+          <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 text-sm text-zinc-400 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
+            {system.name} lies on the Outer Rim far beyond Republic territory—the Republic does not operate drydock shipyards or bank branches out here, leaving only a basic orbital fueling and hull-patch pad. Return to Republic Space in the central sectors to buy ships or install modular upgrades.
           </div>
         ) : (
           <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-5">
@@ -246,7 +245,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                 </span>
               </div>
 
-              <div className="flex-1 min-h-0 overflow-y-auto bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-2.5">
+              <div className="flex-1 min-h-0 overflow-y-auto bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-2.5 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
                 {SHIP_UPGRADES.map((upg) => {
                   const installed = player.ship.upgrades.includes(upg.id);
                   const slotsFull =
@@ -257,7 +256,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                   return (
                     <div
                       key={upg.id}
-                      className="bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-4"
+                      className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-4"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">
@@ -285,8 +284,8 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                               onClick={onToggleStealth}
                               className={`px-2.5 py-1 text-[11px] font-medium rounded border transition-colors ${
                                 shipStats.stealthActive && shipStats.stealthMode === upg.stealthMode
-                                  ? 'bg-[#0E0E10] border-emerald-400 text-emerald-300'
-                                  : 'bg-[#0E0E10] border-[#242428] text-zinc-300 hover:border-[#242428]'
+                                  ? 'bg-[#040810] border-emerald-400 text-emerald-300'
+                                  : 'bg-[#040810] border-cyan-500/25 text-zinc-300 hover:border-cyan-400/55'
                               }`}
                             >
                               {shipStats.stealthActive && shipStats.stealthMode === upg.stealthMode
@@ -302,7 +301,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                           type="button"
                           disabled={slotsFull || !canAfford}
                           onClick={() => onBuyUpgrade(upg.id)}
-                          className="w-full px-3 py-2 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:bg-[#161618] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                          className="w-full px-3 py-2 text-xs font-medium rounded-lg bg-[#040810] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                         >
                           {slotsFull
                             ? 'No Open Slots'
@@ -332,7 +331,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
               </div>
 
               {player.ship.upgrades.length > 0 && (
-                <div className="shrink-0 bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-2">
+                <div className="shrink-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-2 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <div className="text-xs font-semibold text-zinc-100">
@@ -349,7 +348,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                           soundFX.playClick();
                           setRawTransferIds([...player.ship.upgrades]);
                         }}
-                        className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-[#161618] border border-[#242428] text-zinc-200 hover:bg-[#0E0E10] hover:border-[#242428] transition-colors"
+                        className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-[#070E18] border border-cyan-500/25 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 transition-colors"
                       >
                         Select All
                       </button>
@@ -359,7 +358,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                           soundFX.playClick();
                           setRawTransferIds([]);
                         }}
-                        className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-[#161618] border border-[#242428] text-zinc-400 hover:text-zinc-200 hover:bg-[#0E0E10] hover:border-[#242428] transition-colors"
+                        className="px-2.5 py-1 text-[11px] font-medium rounded-md bg-[#070E18] border border-cyan-500/25 text-zinc-400 hover:text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 transition-colors"
                       >
                         Clear
                       </button>
@@ -377,15 +376,15 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                           onClick={() => toggleTransferModule(uid)}
                           className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg border transition-colors ${
                             checked
-                              ? 'bg-[#161618] border-amber-400 text-zinc-100'
-                              : 'bg-[#161618] border-[#242428] text-zinc-400 hover:border-[#242428] hover:text-zinc-200'
+                              ? 'bg-[#081322] border-amber-400 text-zinc-100'
+                              : 'bg-[#070E18] border-cyan-500/25 text-zinc-400 hover:border-cyan-400/50 hover:text-zinc-200'
                           }`}
                         >
                           <span
                             className={`w-3.5 h-3.5 rounded flex items-center justify-center border ${
                               checked
                                 ? 'bg-amber-400 border-amber-400 text-zinc-950'
-                                : 'border-zinc-600'
+                                : 'border-cyan-500/40'
                             }`}
                           >
                             {checked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
@@ -401,7 +400,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                 </div>
               )}
 
-              <div className="flex-1 min-h-0 overflow-y-auto bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+              <div className="flex-1 min-h-0 overflow-y-auto bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
                 {SHIP_CLASSES.map((cls) => {
                   const isCurrent = cls.id === player.ship.classId;
                   const netCost = Math.max(0, cls.baseCost - tradeInValue);
@@ -413,12 +412,12 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                   return (
                     <div
                       key={cls.id}
-                      className={`bg-[#161618] border rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-4 ${
-                        isCurrent ? 'border-amber-500' : 'border-[#242428]'
+                      className={`bg-[#070E18] border rounded-[12px] py-[14px] px-4 flex flex-col justify-between gap-4 ${
+                        isCurrent ? 'border-amber-400/75' : 'border-cyan-500/25'
                       }`}
                     >
                       <div className="flex items-start gap-4">
-                        <div className="w-20 h-20 rounded-[12px] bg-[#0E0E10] border border-[#242428] shrink-0 overflow-hidden flex items-center justify-center">
+                        <div className="w-20 h-20 rounded-[12px] bg-[#040810] border border-cyan-500/25 shrink-0 overflow-hidden flex items-center justify-center">
                           {cls.imagePath && (
                             <img
                               src={cls.imagePath}
@@ -444,7 +443,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 text-xs font-mono tabular-nums border-t border-[#242428] pt-3">
+                      <div className="grid grid-cols-4 sm:grid-cols-7 gap-2 text-xs font-mono tabular-nums border-t border-cyan-500/20 pt-3">
                         <div>
                           <div className="text-zinc-500 font-sans">Cargo</div>
                           <div className="text-zinc-100">{cls.cargoCapacity}t</div>
@@ -520,7 +519,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                                 }))
                               }
                               placeholder={`MV ${cls.name.split(' ')[0]}`}
-                              className="w-full px-3 py-1.5 text-xs bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
+                              className="w-full px-3 py-1.5 text-xs bg-[#040810] border border-cyan-500/25 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
                             />
                           </div>
                           <button
@@ -535,7 +534,7 @@ export const ShipyardPanel: React.FC<ShipyardPanelProps> = ({
                                 return next;
                               });
                             }}
-                            className="w-full px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors"
+                            className="w-full px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#040810] disabled:text-zinc-500 disabled:border disabled:border-cyan-500/20 disabled:cursor-not-allowed transition-colors"
                           >
                             {!canFitCargo
                               ? `Cargo Hold Too Full (${shipStats.cargoUsed}t > ${cls.cargoCapacity}t)`

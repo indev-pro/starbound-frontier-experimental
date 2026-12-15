@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Compass } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Compass, Menu } from 'lucide-react';
 import {
   COMMODITY_MAP,
   JOB_LICENSES,
@@ -11,18 +11,23 @@ import {
   advanceEconomyDays,
   applyMortgagePrincipalPayment,
   computeMortgageDailyBreakdown,
+  createBountyContractEncounter,
   createPirateBlockadeEncounter,
   createRepublicCharterMortgage,
   depositToWarehouse,
   extractFromMiningCluster,
+  findShortestRoute,
   generateTravelEncounter,
   getFuelUnitCost,
   getJumpCost,
   getPassengersUsed,
+  getPortAdministration,
+  getPortLedgerSpecs,
   getShipStats,
   isBankAvailableAtSystem,
   rentWarehouseLocker,
   REPAIR_COST_PER_POINT,
+  REPUBLIC_MORTGAGE_DAILY_INTEREST_RATE,
   RoutePlan,
   scanSystemsFromCurrent,
   withdrawFromWarehouse,
@@ -55,6 +60,7 @@ import {
   PlayerState,
   SaveSlotId,
   SaveSlotSummary,
+  StarSystem,
   TravelAnimationState,
   TravelEncounter,
 } from './types/game';
@@ -71,7 +77,6 @@ import {
 import { soundFX } from './utils/sound';
 import { getGameSettings } from './utils/gameSettings';
 import { TitleScreen } from './components/TitleScreen';
-import { TopBar } from './components/TopBar';
 import { GalaxyMapCanvas } from './components/GalaxyMapCanvas';
 import { MarketPanel } from './components/MarketPanel';
 import { EncounterModal } from './components/EncounterModal';
@@ -80,8 +85,9 @@ import { PlayerInfoModal, ProfileTab } from './components/PlayerInfoModal';
 import { SystemLandingModal } from './components/SystemLandingModalnew';
 import { SpaceportFacilityModal } from './components/SpaceportFacilityModal';
 import { BottomWireTicker } from './components/BottomWireTicker';
-import { TradersGuideModal } from './components/TradersGuideModal';
+import { OperationsManualModal } from './components/TradersGuideModal';
 import { SaveSlotsModal } from './components/SaveSlotsModal';
+import { SystemMenuModal } from './components/SystemMenuModal';
 import { StarfieldBackground } from './components/StarfieldBackground';
 import { LoadingOverlay } from './components/LoadingOverlay';
 
@@ -90,6 +96,68 @@ type BottomDrawerMode = 'system' | 'facility' | 'market' | null;
 function initSlotSummaries(): Record<SaveSlotId, SaveSlotSummary | null> {
   migrateLegacySaveIfNeeded();
   return listSlotSummaries();
+}
+
+function applyPortDockingSettlement(
+  galaxyState: GalaxyState,
+  playerState: PlayerState,
+  targetSystem: StarSystem
+): {
+  galaxy: GalaxyState;
+  player: PlayerState;
+  feeCharged: number;
+  feeExpected: number;
+  isCore: boolean;
+} {
+  const ledger = getPortLedgerSpecs(targetSystem);
+  const feeExpected = ledger.dockingFee;
+  if (feeExpected <= 0) {
+    return {
+      galaxy: galaxyState,
+      player: playerState,
+      feeCharged: 0,
+      feeExpected: 0,
+      isCore: ledger.isCore,
+    };
+  }
+
+  const walletAvail = Math.max(0, playerState.credits);
+  const vaultAvail = ledger.isAutomatedLedger ? Math.max(0, playerState.bankBalance ?? 0) : 0;
+  const paid = Math.min(feeExpected, walletAvail + vaultAvail);
+  const fromWallet = Math.min(walletAvail, paid);
+  const fromVault = paid - fromWallet;
+
+  const nextPlayer: PlayerState = {
+    ...playerState,
+    credits: walletAvail - fromWallet,
+    ...(fromVault > 0 ? { bankBalance: vaultAvail - fromVault } : {}),
+  };
+
+  const nextGalaxy: GalaxyState =
+    paid > 0
+      ? {
+          ...galaxyState,
+          logs: [
+            {
+              id: `dock_${galaxyState.day}_${targetSystem.id}_${Date.now()}`,
+              day: galaxyState.day,
+              type: 'travel',
+              message: `${
+                ledger.isCore ? 'Automated Republic Port Ledger' : 'Outpost Pad'
+              } deducted ${paid.toLocaleString()} cr docking fee at ${targetSystem.name}.`,
+            },
+            ...galaxyState.logs.slice(0, 59),
+          ],
+        }
+      : galaxyState;
+
+  return {
+    galaxy: nextGalaxy,
+    player: nextPlayer,
+    feeCharged: paid,
+    feeExpected,
+    isCore: ledger.isCore,
+  };
 }
 
 export default function App() {
@@ -110,7 +178,9 @@ export default function App() {
   const [playerInfoTab, setPlayerInfoTab] = useState<ProfileTab>('VESSEL');
   const [showGuide, setShowGuide] = useState(false);
   const [showSaveSlots, setShowSaveSlots] = useState(false);
+  const [showSystemMenu, setShowSystemMenu] = useState(false);
   const [landingSubTab, setLandingSubTab] = useState<LandingTab>('OVERVIEW');
+  const [flightSchoolCourse, setFlightSchoolCourse] = useState<JobLicense | null>(null);
   const [pausedRoutePath, setPausedRoutePath] = useState<string[]>([]);
   const [marketInitialSubTab, setMarketInitialSubTab] = useState<
     'exchange' | 'warehouse' | 'ledger' | 'manufacturing' | 'offgrid'
@@ -226,11 +296,13 @@ export default function App() {
     targetSlotId: SaveSlotId;
     captainName: string;
     shipName: string;
+    portraitPath?: string;
     seed: string;
     size: GalaxySize;
     difficulty: Difficulty;
     startingShipId: string;
     mortgagePrincipal: number;
+    dailyInterestRate?: number;
   }) => {
     runTransition(
       'Charting New Sector',
@@ -240,8 +312,9 @@ export default function App() {
           SHIP_CLASSES.find((s) => s.id === config.startingShipId) ?? SHIP_CLASSES[0];
         const cleanLoan = Math.max(5000, Math.round(config.mortgagePrincipal ?? 0));
         const launchCredits = Math.max(0, cleanLoan - chosenShip.baseCost);
-        const mortgage = createRepublicCharterMortgage(cleanLoan, 1);
-        const breakdown = computeMortgageDailyBreakdown(cleanLoan);
+        const loanRate = config.dailyInterestRate ?? REPUBLIC_MORTGAGE_DAILY_INTEREST_RATE;
+        const mortgage = createRepublicCharterMortgage(cleanLoan, 1, loanRate);
+        const breakdown = computeMortgageDailyBreakdown(cleanLoan, loanRate);
 
         const { galaxy: newGalaxy, player: newPlayer } = generateGalaxy(
           config.seed,
@@ -253,6 +326,7 @@ export default function App() {
           {
             startingCredits: launchCredits,
             mortgage,
+            portraitPath: config.portraitPath,
           }
         );
         const evaluated = applyMilestoneEvaluation(newPlayer, newGalaxy);
@@ -267,6 +341,7 @@ export default function App() {
         setPlayerInfoTab('VESSEL');
         setShowSaveSlots(false);
         setShowGuide(false);
+        setShowSystemMenu(false);
         setLandingSubTab('OVERVIEW');
         setPausedRoutePath([]);
         setDrawerMode(null);
@@ -317,6 +392,7 @@ export default function App() {
         setPlayerInfoTab('VESSEL');
         setShowSaveSlots(false);
         setShowGuide(false);
+        setShowSystemMenu(false);
         setLandingSubTab('OVERVIEW');
         setPausedRoutePath([]);
         setDrawerMode(null);
@@ -350,6 +426,7 @@ export default function App() {
           setPendingEncounter(null);
           setShowGuide(false);
           setShowSaveSlots(false);
+          setShowSystemMenu(false);
           setShowPlayerInfo(false);
           setPlayerInfoTab('VESSEL');
           setDrawerMode(null);
@@ -446,8 +523,6 @@ export default function App() {
       const mortgageShortfall =
         (advanced.player.mortgage?.missedPayments ?? 0) >
         (currentPlayer.mortgage?.missedPayments ?? 0);
-      setGalaxy(advanced.galaxy);
-      setPlayer(advanced.player);
 
       // Check for procedural mid-transit encounter
       const encounter = generateTravelEncounter(
@@ -459,6 +534,8 @@ export default function App() {
       );
 
       if (encounter) {
+        setGalaxy(advanced.galaxy);
+        setPlayer(advanced.player);
         soundFX.playAlert();
         setTravelAnim(null);
         setPendingEncounter({
@@ -469,6 +546,8 @@ export default function App() {
       }
 
       if (remainingPath.length > 1) {
+        setGalaxy(advanced.galaxy);
+        setPlayer(advanced.player);
         setTravelAnim({
           path: remainingPath,
           currentHopIndex: 0,
@@ -476,6 +555,10 @@ export default function App() {
           finalDestinationId: remainingPath[remainingPath.length - 1],
         });
       } else {
+        const destSys = advanced.galaxy.systems[toId] ?? toSys;
+        const docked = applyPortDockingSettlement(advanced.galaxy, advanced.player, destSys);
+        setGalaxy(docked.galaxy);
+        setPlayer(docked.player);
         setTravelAnim(null);
         setSelectedSystemId(toId);
         if (getGameSettings().autoOpenSpaceport) {
@@ -483,13 +566,21 @@ export default function App() {
           setDrawerMode('system');
         }
         soundFX.playSuccess();
+        const dockTag =
+          docked.feeCharged > 0
+            ? ` (-${docked.feeCharged.toLocaleString()} cr ${
+                docked.isCore ? 'port dock fee' : 'pad fee'
+              })`
+            : !docked.isCore
+            ? ' (Free Frontier pad)'
+            : '';
         if (mortgageShortfall) {
           showNotice(
-            `Docked at ${toSys.name}. Alert: Mortgage auto-draft shortfall — unpaid interest capitalized.`,
+            `Docked at ${destSys.name}${dockTag}. Alert: Mortgage auto-draft shortfall — unpaid interest capitalized.`,
             'warn'
           );
         } else {
-          showNotice(`Docked at ${toSys.name}.`, 'info');
+          showNotice(`Docked at ${destSys.name}${dockTag}.`, 'info');
         }
       }
     },
@@ -560,6 +651,104 @@ export default function App() {
       finalDestinationId: route.path[route.path.length - 1],
     });
   };
+
+  const handlePlotAndJump = (targetSystemId: string) => {
+    if (!player || !galaxy || !shipStats || travelAnim || pendingEncounter) return;
+    setSelectedSystemId(targetSystemId);
+    setLandingSubTab('OVERVIEW');
+    setDrawerMode(null);
+    setShowPlayerInfo(false);
+
+    if (targetSystemId === player.currentSystemId) {
+      showNotice(`Already docked at ${galaxy.systems[targetSystemId]?.name ?? 'destination'}.`, 'info');
+      return;
+    }
+
+    const route = findShortestRoute(
+      galaxy.systems,
+      player.currentSystemId,
+      targetSystemId,
+      shipStats.effectiveJumpEfficiency
+    );
+    if (!route.reachable || route.path.length < 2) {
+      soundFX.playAlert();
+      showNotice('No charted hyperlane route to this destination.', 'warn');
+      return;
+    }
+    if (player.ship.fuel < route.totalFuel) {
+      soundFX.playAlert();
+      showNotice(
+        `Course plotted to ${galaxy.systems[targetSystemId]?.name ?? 'destination'} — need ${route.totalFuel} fuel (${player.ship.fuel} aboard).`,
+        'warn'
+      );
+      return;
+    }
+    handleJumpToSystem(route);
+  };
+
+  const triggerKeyboardJumpRef = useRef<() => void>(() => {});
+  triggerKeyboardJumpRef.current = () => {
+    if (
+      screen !== 'PLAYING' ||
+      !player ||
+      !galaxy ||
+      !shipStats ||
+      loadingOverlay ||
+      pendingEncounter ||
+      travelAnim ||
+      showPlayerInfo ||
+      showGuide ||
+      showSaveSlots ||
+      showSystemMenu ||
+      drawerMode !== null
+    ) {
+      return;
+    }
+
+    if (!selectedSystemId || selectedSystemId === player.currentSystemId) {
+      soundFX.playClick();
+      showNotice('Select a destination system on the map, then press J to jump.', 'info');
+      return;
+    }
+
+    const route = findShortestRoute(
+      galaxy.systems,
+      player.currentSystemId,
+      selectedSystemId,
+      shipStats.effectiveJumpEfficiency
+    );
+    if (!route.reachable || route.path.length < 2) {
+      soundFX.playAlert();
+      showNotice('No charted hyperlane route to this system.', 'warn');
+      return;
+    }
+
+    handleJumpToSystem(route);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.toLowerCase() !== 'j') return;
+
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      e.preventDefault();
+      triggerKeyboardJumpRef.current();
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   // Resolve Travel Encounter Choice
   const handleChooseEncounterOption = (option: EncounterOption) => {
@@ -816,8 +1005,11 @@ export default function App() {
 
     // If simply maintaining course / ignoring a passive contact, resume immediately
     if (option.outcomeType === 'ignore') {
+      const fromPortFlag = Boolean(pendingEncounter.fromPort);
       setPendingEncounter(null);
       if (remainingPath.length > 1) {
+        setGalaxy(nextGalaxy);
+        setPlayer(nextPlayer);
         setTravelAnim({
           path: remainingPath,
           currentHopIndex: 0,
@@ -825,6 +1017,22 @@ export default function App() {
           finalDestinationId: remainingPath[remainingPath.length - 1],
         });
       } else {
+        if (!fromPortFlag && sys) {
+          const docked = applyPortDockingSettlement(nextGalaxy, nextPlayer, sys);
+          setGalaxy(docked.galaxy);
+          setPlayer(docked.player);
+          if (docked.feeCharged > 0) {
+            showNotice(
+              `Docked at ${sys.name} (-${docked.feeCharged.toLocaleString()} cr ${
+                docked.isCore ? 'port dock fee' : 'pad fee'
+              }).`,
+              'info'
+            );
+          }
+        } else {
+          setGalaxy(nextGalaxy);
+          setPlayer(nextPlayer);
+        }
         setSelectedSystemId(nextPlayer.currentSystemId);
         if (getGameSettings().autoOpenSpaceport) {
           setLandingSubTab('OVERVIEW');
@@ -909,6 +1117,19 @@ export default function App() {
           ? prevCareer.blockadesBroken + 1
           : prevCareer.blockadesBroken,
       };
+
+      let warrantMarked = false;
+      nextPlayer.activeContracts = nextPlayer.activeContracts.map((c) => {
+        if (c.status !== 'Active' || c.targetNeutralized) return c;
+        const matchesDirect = nextCombat.bountyContractId && c.id === nextCombat.bountyContractId;
+        const matchesBlockade =
+          nextCombat.isBlockade && c.bountyKind === 'blockade' && c.destinationSystemId === sys.id;
+        if (matchesDirect || matchesBlockade) {
+          warrantMarked = true;
+          return { ...c, targetNeutralized: true };
+        }
+        return c;
+      });
       tone = 'good';
 
       if (nextCombat.isBlockade) {
@@ -916,9 +1137,21 @@ export default function App() {
           ...sys,
           activeEvent: null,
         };
-        specialNote = `Pirate Blockade lifted — ${sys.name} Commodity Exchange and Fabrication Bays are now reopened.`;
-        logMsg = `Defeated Pirate Blockade at ${sys.name} in ${nextCombat.turn} turns (+${nextCombat.bountyCredits.toLocaleString()} cr, -${hullDelta} Hull).`;
-        bannerMsg = `Blockade broken! +${nextCombat.bountyCredits.toLocaleString()} cr bounty.`;
+        specialNote = warrantMarked
+          ? `Pirate Blockade lifted — ${sys.name} markets reopened & Republic Blockade Warrant confirmed ready to claim!`
+          : `Pirate Blockade lifted — ${sys.name} Commodity Exchange and Fabrication Bays are now reopened.`;
+        logMsg = `Defeated Pirate Blockade at ${sys.name} in ${nextCombat.turn} turns (+${nextCombat.bountyCredits.toLocaleString()} cr salvage, -${hullDelta} Hull).`;
+        bannerMsg = warrantMarked
+          ? `Blockade broken! +${nextCombat.bountyCredits.toLocaleString()} cr salvage · Warrant ready to claim!`
+          : `Blockade broken! +${nextCombat.bountyCredits.toLocaleString()} cr bounty.`;
+      } else if (nextCombat.enemyKind === 'bounty') {
+        specialNote = warrantMarked
+          ? `Galactic Republic Warrant confirmed: ${nextCombat.enemy.name} neutralized! Open your Dossier or Contracts Board to claim the bounty.`
+          : undefined;
+        logMsg = `Executed Republic warrant on ${nextCombat.enemy.name} near ${sys.name} (+${nextCombat.bountyCredits.toLocaleString()} cr salvage, -${hullDelta} Hull).`;
+        bannerMsg = warrantMarked
+          ? `Target neutralized! Claim Republic Bounty (+${nextCombat.bountyCredits.toLocaleString()} cr salvage).`
+          : `Target neutralized! +${nextCombat.bountyCredits.toLocaleString()} cr salvage.`;
       } else if (nextCombat.enemyKind === 'patrol') {
         logMsg = `Repelled sector patrol near ${sys.name} (+${nextCombat.bountyCredits.toLocaleString()} cr salvage, -${hullDelta} Hull).`;
         bannerMsg = `Patrol repelled (+${nextCombat.bountyCredits.toLocaleString()} cr salvage).`;
@@ -982,25 +1215,26 @@ export default function App() {
         finalDestinationId: remainingPath[remainingPath.length - 1],
       });
     } else {
+      const destSys = galaxy.systems[player.currentSystemId];
+      if (!fromPort && destSys) {
+        const docked = applyPortDockingSettlement(galaxy, player, destSys);
+        setGalaxy(docked.galaxy);
+        setPlayer(docked.player);
+        if (docked.feeCharged > 0) {
+          showNotice(
+            `Docked at ${destSys.name} (-${docked.feeCharged.toLocaleString()} cr ${
+              docked.isCore ? 'port dock fee' : 'pad fee'
+            }).`,
+            'info'
+          );
+        }
+      }
       setSelectedSystemId(player.currentSystemId);
       if (fromPort || getGameSettings().autoOpenSpaceport) {
         setLandingSubTab('OVERVIEW');
         setDrawerMode('system');
       }
     }
-  };
-
-  const handleChallengeBlockade = () => {
-    if (!player || !galaxy || travelAnim || pendingEncounter) return;
-    const sys = galaxy.systems[player.currentSystemId];
-    if (!sys || sys.activeEvent?.type !== 'Pirate Blockade') return;
-    soundFX.playAlert();
-    setDrawerMode(null);
-    setPendingEncounter({
-      encounter: createPirateBlockadeEncounter(sys, player, galaxy.day),
-      remainingPath: [],
-      fromPort: true,
-    });
   };
 
   // Market Buy Commodity
@@ -1036,11 +1270,20 @@ export default function App() {
     let nextCacheEntry = player.intelCache[sys.id];
 
     if (entry) {
-      // Dynamic price impact: buying depletes stock & nudges local base price upward
+      // Liquidity-scaled price impact: Core hubs absorb volume smoothly; Fringe rocks swing hard
+      const sysAdmin = getPortAdministration(sys);
+      const isCore = sysAdmin === 'Core Republic';
       const nextStock = entry.stock - qty;
-      const impactBoost = (qty / Math.max(25, entry.targetStock)) * 0.25;
-      const nextImpact = Math.min(0.45, entry.playerPriceImpact + impactBoost);
-      const profile = getEconomyProfile(sys.economy, sys.techLevel, def.category, def.id);
+      const impactBoost =
+        (qty / Math.max(isCore ? 55 : 18, entry.targetStock)) * (isCore ? 0.16 : 0.34);
+      const nextImpact = Math.min(isCore ? 0.25 : 0.55, entry.playerPriceImpact + impactBoost);
+      const profile = getEconomyProfile(
+        sys.economy,
+        sys.techLevel,
+        def.category,
+        def.id,
+        sysAdmin
+      );
       const evtMult =
         sys.activeEvent && sys.activeEvent.affectedClasses.includes(def.category)
           ? sys.activeEvent.priceMultiplier
@@ -1051,7 +1294,8 @@ export default function App() {
         entry.targetStock,
         profile.priceBias,
         nextImpact,
-        evtMult
+        evtMult,
+        sysAdmin
       );
 
       const updatedHistory = [...entry.priceHistory];
@@ -1133,13 +1377,17 @@ export default function App() {
       showNotice('Market is shut down due to an active Pirate Blockade.', 'warn');
       return;
     }
+    const ledger = getPortLedgerSpecs(sys);
     const entry = sys.market[commodityId];
     const unitPrice = def.legal && entry
       ? entry.price
       : Math.round((entry?.price ?? def.basePrice) * 1.35);
     const qty = Math.min(quantity, hold.quantity);
-    const revenue = qty * unitPrice;
-    const profit = Math.round(revenue - qty * hold.avgCost);
+    const grossRevenue = qty * unitPrice;
+    const taxRate = def.legal ? ledger.salesTaxRate : 0;
+    const salesTax = Math.round(grossRevenue * taxRate);
+    const netRevenue = Math.max(0, grossRevenue - salesTax);
+    const profit = Math.round(netRevenue - qty * hold.avgCost);
 
     const remainingQty = hold.quantity - qty;
     const nextCargo = { ...player.ship.cargo };
@@ -1153,10 +1401,19 @@ export default function App() {
     let nextCacheEntry = player.intelCache[sys.id];
 
     if (entry) {
+      const sysAdmin = ledger.administration;
+      const isCore = ledger.isCore;
       const nextStock = entry.stock + qty;
-      const impactDrop = (qty / Math.max(25, entry.targetStock)) * 0.25;
-      const nextImpact = Math.max(-0.38, entry.playerPriceImpact - impactDrop);
-      const profile = getEconomyProfile(sys.economy, sys.techLevel, def.category, def.id);
+      const impactDrop =
+        (qty / Math.max(isCore ? 55 : 18, entry.targetStock)) * (isCore ? 0.16 : 0.34);
+      const nextImpact = Math.max(isCore ? -0.22 : -0.45, entry.playerPriceImpact - impactDrop);
+      const profile = getEconomyProfile(
+        sys.economy,
+        sys.techLevel,
+        def.category,
+        def.id,
+        sysAdmin
+      );
       const evtMult =
         sys.activeEvent && sys.activeEvent.affectedClasses.includes(def.category)
           ? sys.activeEvent.priceMultiplier
@@ -1167,7 +1424,8 @@ export default function App() {
         entry.targetStock,
         profile.priceBias,
         nextImpact,
-        evtMult
+        evtMult,
+        sysAdmin
       );
 
       const updatedHistory = [...entry.priceHistory];
@@ -1207,7 +1465,7 @@ export default function App() {
 
     const nextPlayer: PlayerState = {
       ...player,
-      credits: player.credits + revenue,
+      credits: player.credits + netRevenue,
       netProfit: player.netProfit + profit,
       tradesCompleted: player.tradesCompleted + 1,
       ship: {
@@ -1226,10 +1484,15 @@ export default function App() {
     });
     setPlayer(nextPlayer);
     soundFX.playTrade();
+    const profitText = profit >= 0 ? `+${profit.toLocaleString()}` : profit.toLocaleString();
+    const taxNote =
+      salesTax > 0
+        ? ` (-${salesTax.toLocaleString()} cr ${Math.round(taxRate * 100)}% tax)`
+        : def.legal
+        ? ' (0% Frontier tax)'
+        : '';
     showNotice(
-      `Sold ${qty}t ${def.name} for ${revenue.toLocaleString()} cr (${
-        profit >= 0 ? `+${profit.toLocaleString()}` : profit.toLocaleString()
-      } cr net).`,
+      `Sold ${qty}t ${def.name} for ${netRevenue.toLocaleString()} cr${taxNote} · ${profitText} cr net.`,
       profit >= 0 ? 'good' : 'info'
     );
   };
@@ -1603,14 +1866,16 @@ export default function App() {
     const reqLicense: JobLicense =
       contract.licenseRequired ??
       (contract.type === 'Taxi'
-        ? 'Taxi'
-        : contract.type === 'Courier'
-        ? 'Courier'
-        : 'Cargo');
+        ? 'Transit'
+        : contract.type === 'Bounty' ||
+          contract.type === 'Pirate Sweep' ||
+          contract.type === 'Blockade'
+        ? 'Bounty Hunter'
+        : 'Freight Hauler');
     const ownedLicenses = player.licenses ?? [];
     if (!ownedLicenses.includes(reqLicense)) {
       soundFX.playAlert();
-      showNotice(`Requires ${reqLicense} License to accept this charter.`, 'warn');
+      showNotice(`Requires ${reqLicense} license to accept this charter.`, 'warn');
       return;
     }
 
@@ -1618,7 +1883,7 @@ export default function App() {
       const usedBerths = getPassengersUsed(player.activeContracts);
       if (usedBerths + contract.passengers > shipStats.passengerCapacity) {
         soundFX.playAlert();
-        showNotice('Not enough open passenger berths for this Taxi charter.', 'warn');
+        showNotice('Not enough open passenger berths for this Transit charter.', 'warn');
         return;
       }
     }
@@ -1658,6 +1923,129 @@ export default function App() {
     showNotice(`Charter accepted: ${contract.title}`, 'info');
   };
 
+  const handleOpenFlightSchool = (course?: JobLicense) => {
+    setFlightSchoolCourse(course ?? null);
+    setLandingSubTab('FLIGHT_SCHOOL');
+    setDrawerMode('facility');
+  };
+
+  const handleEngageSystemBlockade = (explicitContractId?: string) => {
+    if (!player || !galaxy) return;
+    const sys = galaxy.systems[player.currentSystemId];
+    if (!sys || sys.activeEvent?.type !== 'Pirate Blockade') return;
+
+    const matchingContract =
+      (explicitContractId
+        ? player.activeContracts.find((c) => c.id === explicitContractId && c.status === 'Active')
+        : undefined) ??
+      player.activeContracts.find(
+        (c) =>
+          c.status === 'Active' &&
+          c.bountyKind === 'blockade' &&
+          c.destinationSystemId === sys.id &&
+          !c.targetNeutralized
+      );
+
+    const encounter = createPirateBlockadeEncounter(
+      sys,
+      player,
+      galaxy.day,
+      matchingContract?.id
+    );
+    setDrawerMode(null);
+    setShowPlayerInfo(false);
+    soundFX.playAlert();
+    setPendingEncounter({
+      encounter,
+      remainingPath: [],
+      fromPort: true,
+    });
+  };
+
+  const handleEngageBountyTarget = (contractId: string) => {
+    if (!player || !galaxy) return;
+    const ctr = player.activeContracts.find(
+      (c) => c.id === contractId && c.status === 'Active' && !c.targetNeutralized
+    );
+    if (!ctr) return;
+    const sys = galaxy.systems[player.currentSystemId];
+    if (!sys || ctr.destinationSystemId !== sys.id) return;
+
+    if (ctr.bountyKind === 'blockade') {
+      if (sys.activeEvent?.type === 'Pirate Blockade') {
+        handleEngageSystemBlockade(ctr.id);
+        return;
+      }
+      const holdoutEncounter = createPirateBlockadeEncounter(sys, player, galaxy.day, ctr.id);
+      setDrawerMode(null);
+      setShowPlayerInfo(false);
+      soundFX.playAlert();
+      setPendingEncounter({
+        encounter: holdoutEncounter,
+        remainingPath: [],
+        fromPort: true,
+      });
+      return;
+    }
+
+    const encounter = createBountyContractEncounter(ctr, sys, player, galaxy.day);
+    setDrawerMode(null);
+    setShowPlayerInfo(false);
+    soundFX.playAlert();
+    setPendingEncounter({
+      encounter,
+      remainingPath: [],
+      fromPort: true,
+    });
+  };
+
+  const handleStartFlightExam = (license: JobLicense, fee: number) => {
+    if (!player || !galaxy) return;
+    if ((player.licenses ?? []).includes(license)) return;
+    if (player.credits < fee) return;
+
+    setPlayer({
+      ...player,
+      credits: player.credits - fee,
+      flightSchoolAttempts: {
+        ...(player.flightSchoolAttempts ?? {}),
+        [license]: true,
+      },
+    });
+    soundFX.playClick();
+  };
+
+  const handleGrantCertifiedLicense = (license: JobLicense) => {
+    if (!player || !galaxy) return;
+    const owned = player.licenses ?? [];
+    if (owned.includes(license)) return;
+    const def = JOB_LICENSES.find((l) => l.id === license);
+    if (!def) return;
+
+    setPlayer({
+      ...player,
+      licenses: [...owned, license],
+      flightSchoolAttempts: {
+        ...(player.flightSchoolAttempts ?? {}),
+        [license]: true,
+      },
+    });
+    setGalaxy({
+      ...galaxy,
+      logs: [
+        {
+          id: `lic_${Date.now()}`,
+          day: galaxy.day,
+          type: 'contract',
+          message: `Passed GTD Flight Exam and earned ${def.name}!`,
+        },
+        ...galaxy.logs.slice(0, 59),
+      ],
+    });
+    soundFX.playSuccess();
+    showNotice(`Certified ${def.name}!`, 'good');
+  };
+
   const handleBuyLicense = (license: JobLicense) => {
     if (!player || !galaxy) return;
     const owned = player.licenses ?? [];
@@ -1679,20 +2067,24 @@ export default function App() {
           id: `lic_${Date.now()}`,
           day: galaxy.day,
           type: 'contract',
-          message: `Acquired ${def.name} for ${fee.toLocaleString()} cr.`,
+          message: `Certified ${def.name} at GTD Flight School for ${fee.toLocaleString()} cr.`,
         },
         ...galaxy.logs.slice(0, 59),
       ],
     });
     soundFX.playSuccess();
-    showNotice(`Acquired ${def.name}!`, 'good');
+    showNotice(`Certified ${def.name}!`, 'good');
   };
 
   const handleCompleteContract = (contractId: string) => {
     if (!player || !galaxy) return;
     const ctr = player.activeContracts.find((c) => c.id === contractId);
     if (!ctr || ctr.status !== 'Active') return;
-    if (ctr.destinationSystemId !== player.currentSystemId) return;
+    if (ctr.bountyKind) {
+      if (!ctr.targetNeutralized) return;
+    } else if (ctr.destinationSystemId !== player.currentSystemId) {
+      return;
+    }
 
     const nextCargo = { ...player.ship.cargo };
     if (ctr.commodityId && ctr.quantity && ctr.loadMode !== 'auto') {
@@ -2005,9 +2397,6 @@ export default function App() {
 
   const currentSystem =
     player && galaxy ? galaxy.systems[player.currentSystemId] : null;
-  const activeContractsCount = player
-    ? player.activeContracts.filter((c) => c.status === 'Active').length
-    : 0;
 
   return (
     <>
@@ -2021,53 +2410,54 @@ export default function App() {
             onStartNewGame={handleStartNewGame}
             onContinueSlot={handleContinueSlot}
             onDeleteSlot={handleDeleteSlot}
+            onRefreshSlots={() => setSlotSummaries(listSlotSummaries())}
           />
         </div>
       ) : screen === 'GAME_OVER' && player && galaxy ? (
-        <div className="relative z-10 h-screen w-screen overflow-hidden bg-transparent text-zinc-100 flex items-center justify-center p-6">
-          <div className="w-full max-w-md bg-[#161618] border border-[#242428] rounded-[12px] p-6 space-y-5">
-            <div className="border-b border-[#242428] pb-4">
+        <div className="relative z-10 h-screen w-screen overflow-hidden bg-transparent text-cyan-50 flex items-center justify-center p-6">
+          <div className="w-full max-w-md bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[14px] p-6 space-y-5 shadow-[0_0_32px_rgba(6,182,212,0.18)]">
+            <div className="border-b border-cyan-500/25 pb-4">
               <div className="text-xs text-rose-400 font-medium">
                 Vessel Lost · {formatSlotLabel(activeSlotId)}
               </div>
               <h1
-                className="text-2xl font-bold text-zinc-50 mt-1"
+                className="text-2xl font-bold text-cyan-50 mt-1"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 Voyage Ended
               </h1>
             </div>
-            <p className="text-sm text-zinc-400 leading-relaxed">
+            <p className="text-sm text-cyan-100/65 leading-relaxed">
               {player.ship.customName} suffered catastrophic hull failure on Day{' '}
               {galaxy.day}. Your guild ledger remains archived.
             </p>
-            <div className="grid grid-cols-2 gap-3 text-xs font-mono tabular-nums bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4">
+            <div className="grid grid-cols-2 gap-3 text-xs font-mono tabular-nums bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4">
               <div>
-                <div className="text-zinc-500 font-sans">Final Credits</div>
+                <div className="text-cyan-100/50 font-sans">Final Credits</div>
                 <div className="text-amber-400 font-semibold mt-0.5">
                   {player.credits.toLocaleString()} cr
                 </div>
               </div>
               <div>
-                <div className="text-zinc-500 font-sans">Net Profit</div>
-                <div className="text-zinc-100 font-semibold mt-0.5">
+                <div className="text-cyan-100/50 font-sans">Net Profit</div>
+                <div className="text-cyan-50 font-semibold mt-0.5">
                   {player.netProfit.toLocaleString()} cr
                 </div>
               </div>
               <div>
-                <div className="text-zinc-500 font-sans">Systems Indexed</div>
-                <div className="text-zinc-100 font-semibold mt-0.5">
+                <div className="text-cyan-100/50 font-sans">Systems Indexed</div>
+                <div className="text-cyan-50 font-semibold mt-0.5">
                   {player.systemsVisited}
                 </div>
               </div>
               <div>
-                <div className="text-zinc-500 font-sans">Trades Logged</div>
-                <div className="text-zinc-100 font-semibold mt-0.5">
+                <div className="text-cyan-100/50 font-sans">Trades Logged</div>
+                <div className="text-cyan-50 font-semibold mt-0.5">
                   {player.tradesCompleted}
                 </div>
               </div>
-              <div className="col-span-2 pt-2 border-t border-[#242428] flex items-center justify-between">
-                <span className="text-zinc-500 font-sans">Career Milestones</span>
+              <div className="col-span-2 pt-2 border-t border-cyan-500/20 flex items-center justify-between">
+                <span className="text-cyan-100/50 font-sans">Career Milestones</span>
                 <span className="text-emerald-400 font-semibold">
                   {Object.keys(player.unlockedMilestones ?? {}).length} / {TOTAL_MILESTONES}
                 </span>
@@ -2098,33 +2488,28 @@ export default function App() {
         </div>
       ) : player && galaxy && shipStats && currentSystem ? (
         <div className="relative z-10 h-screen w-screen flex flex-col bg-transparent text-zinc-100 overflow-hidden">
-          <TopBar
-            currentSystem={currentSystem}
-            onQuickSave={handleQuickSave}
-            onExitToTitle={() => handleExitToTitle(false)}
-            onSaveAndExit={() => handleExitToTitle(true)}
-            onOpenGuide={() => setShowGuide(true)}
-            onOpenSaveSlots={() => {
-              setSlotSummaries(listSlotSummaries());
-              setShowSaveSlots(true);
-            }}
-            activeSlotId={activeSlotId}
-          />
-
-          <PlayerStatusBar
-            player={player}
-            shipStats={shipStats}
-            currentSystem={currentSystem}
-            day={galaxy.day}
-            onOpenPlayerInfo={() => {
-              setPlayerInfoTab('VESSEL');
-              setShowPlayerInfo(true);
-            }}
-            onOpenInventory={() => {
-              setPlayerInfoTab('INVENTORY');
-              setShowPlayerInfo(true);
-            }}
-          />
+          {!pendingEncounter && drawerMode !== 'market' && drawerMode !== 'facility' && (
+            <PlayerStatusBar
+              player={player}
+              shipStats={shipStats}
+              currentSystem={currentSystem}
+              day={galaxy.day}
+              ticker={
+                <BottomWireTicker
+                  galaxy={galaxy}
+                  player={player}
+                  placement="top"
+                  onSelectSystem={(sysId) => {
+                    setSelectedSystemId(sysId);
+                  }}
+                />
+              }
+              onOpenPlayerInfo={() => {
+                setPlayerInfoTab('VESSEL');
+                setShowPlayerInfo((prev) => !prev);
+              }}
+            />
+          )}
 
           <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden">
             <GalaxyMapCanvas
@@ -2137,8 +2522,8 @@ export default function App() {
               travelAnim={travelAnim}
             />
 
-            {/* Centered Command Dock (Blank Left · System Middle · Blank Right) + Centered Wire Ticker */}
-            {!pendingEncounter && (
+            {/* Centered Command Dock (Menu Left · System Middle · Blank Right) */}
+            {!pendingEncounter && drawerMode !== 'market' && drawerMode !== 'facility' && (
               <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 flex flex-col items-center px-3 sm:px-6">
                 <nav
                   aria-label="Command Dock"
@@ -2146,11 +2531,19 @@ export default function App() {
                 >
                   <button
                     type="button"
-                    disabled
-                    aria-label="Unassigned left dock slot"
-                    className="min-w-[88px] h-[30px] px-3.5 py-1.5 rounded-[10px] border border-cyan-500/20 bg-[#070E18]/55 cursor-default"
+                    onClick={() => {
+                      soundFX.playClick();
+                      setShowSystemMenu(true);
+                    }}
+                    aria-pressed={showSystemMenu}
+                    className={`inline-flex items-center justify-center gap-2 min-w-[88px] h-[30px] px-3.5 py-1.5 rounded-[10px] border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      showSystemMenu
+                        ? 'bg-cyan-500/20 border-cyan-400/70 text-amber-300 shadow-[0_0_14px_rgba(34,211,238,0.22)]'
+                        : 'bg-[#070E18]/85 border-cyan-500/25 text-cyan-100/85 hover:border-cyan-400/50 hover:text-cyan-50 hover:bg-cyan-950/50'
+                    }`}
                   >
-                    <span className="sr-only">Blank slot</span>
+                    <Menu className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Menu</span>
                   </button>
 
                   <button
@@ -2183,16 +2576,6 @@ export default function App() {
                     <span className="sr-only">Blank slot</span>
                   </button>
                 </nav>
-
-                <div className="mt-1.5 flex justify-center w-full">
-                  <BottomWireTicker
-                    galaxy={galaxy}
-                    player={player}
-                    onSelectSystem={(sysId) => {
-                      setSelectedSystemId(sysId);
-                    }}
-                  />
-                </div>
               </div>
             )}
 
@@ -2255,6 +2638,7 @@ export default function App() {
                       setLandingSubTab('OVERVIEW');
                       setDrawerMode(null);
                     }}
+                    onPlotAndJump={handlePlotAndJump}
                     onRefuel={handleRefuel}
                     onRepair={handleRepair}
                     onBuyUpgrade={handleBuyUpgrade}
@@ -2263,6 +2647,15 @@ export default function App() {
                     onAcceptContract={handleAcceptContract}
                     onCompleteContract={handleCompleteContract}
                     onBuyLicense={handleBuyLicense}
+                    onStartFlightExam={handleStartFlightExam}
+                    onGrantCertifiedLicense={handleGrantCertifiedLicense}
+                    initialFlightCourse={flightSchoolCourse}
+                    onOpenFlightSchool={handleOpenFlightSchool}
+                    onOpenContractsTab={() => {
+                      setLandingSubTab('CONTRACTS');
+                      setDrawerMode('facility');
+                    }}
+                    onEngageBountyTarget={handleEngageBountyTarget}
                     onCasinoDelta={handleCasinoDelta}
                     onTakeLoan={handleTakeLoan}
                     onRepayDebt={handleRepayDebt}
@@ -2306,11 +2699,13 @@ export default function App() {
                   setLandingSubTab('CONTRACTS');
                   setDrawerMode('facility');
                 }}
+                onOpenFlightSchool={() => handleOpenFlightSchool()}
+                onEngageBlockade={() => handleEngageSystemBlockade()}
                 onOpenBank={() => {
                   if (!isBankAvailableAtSystem(currentSystem)) {
                     soundFX.playAlert();
                     showNotice(
-                      'No Central Banking at frontier ports outside Galactic Credit oversight.',
+                      'Outer Rim Frontier: Too far from Republic territory for a bank branch — dock in central Republic Space.',
                       'warn'
                     );
                     return;
@@ -2335,6 +2730,57 @@ export default function App() {
                 onMineCluster={handleMineCluster}
               />
             )}
+
+            {/* Player & Vessel Dropdown Modal (Anchored downward from top status bar) */}
+            {showPlayerInfo && (
+              <PlayerInfoModal
+                player={player}
+                galaxy={galaxy}
+                shipStats={shipStats}
+                currentSystem={currentSystem}
+                initialTab={playerInfoTab}
+                onClose={() => setShowPlayerInfo(false)}
+                onJettisonCargo={handleJettisonCargo}
+                onSelectTitle={(titleId) => {
+                  setPlayer({ ...player, activeTitleId: titleId });
+                }}
+                onCompleteContract={!pendingEncounter && !travelAnim ? handleCompleteContract : undefined}
+                onEngageBountyTarget={!pendingEncounter && !travelAnim ? handleEngageBountyTarget : undefined}
+                onPlotAndJump={!pendingEncounter && !travelAnim ? handlePlotAndJump : undefined}
+                onOpenContracts={
+                  !pendingEncounter && !travelAnim
+                    ? () => {
+                        setLandingSubTab('CONTRACTS');
+                        setDrawerMode('facility');
+                      }
+                    : undefined
+                }
+                onOpenMarket={
+                  !pendingEncounter && !travelAnim
+                    ? () => {
+                        setMarketInitialSubTab('exchange');
+                        setDrawerMode('market');
+                      }
+                    : undefined
+                }
+                onOpenManufacturing={
+                  !pendingEncounter && !travelAnim
+                    ? () => {
+                        setMarketInitialSubTab('manufacturing');
+                        setDrawerMode('market');
+                      }
+                    : undefined
+                }
+                onOpenShipyard={
+                  !pendingEncounter && !travelAnim && currentSystem.hasShipyard
+                    ? () => {
+                        setLandingSubTab('SHIPYARD');
+                        setDrawerMode('facility');
+                      }
+                    : undefined
+                }
+              />
+            )}
           </div>
 
           {/* Mid-Jump Encounter & Tactical Combat Modal */}
@@ -2352,48 +2798,24 @@ export default function App() {
             />
           )}
 
-          {/* Player & Vessel Dropdown Modal (Topmost when active) */}
-          {showPlayerInfo && (
-            <PlayerInfoModal
-              player={player}
-              galaxy={galaxy}
-              shipStats={shipStats}
-              currentSystem={currentSystem}
-              initialTab={playerInfoTab}
-              onClose={() => setShowPlayerInfo(false)}
-              onJettisonCargo={handleJettisonCargo}
-              onSelectTitle={(titleId) => {
-                setPlayer({ ...player, activeTitleId: titleId });
+          {/* Centered System Menu Modal */}
+          {showSystemMenu && (
+            <SystemMenuModal
+              activeSlotId={activeSlotId}
+              onClose={() => setShowSystemMenu(false)}
+              onQuickSave={handleQuickSave}
+              onOpenSaveSlots={() => {
+                setSlotSummaries(listSlotSummaries());
+                setShowSaveSlots(true);
               }}
-              onOpenMarket={
-                !pendingEncounter && !travelAnim
-                  ? () => {
-                      setMarketInitialSubTab('exchange');
-                      setDrawerMode('market');
-                    }
-                  : undefined
-              }
-              onOpenManufacturing={
-                !pendingEncounter && !travelAnim
-                  ? () => {
-                      setMarketInitialSubTab('manufacturing');
-                      setDrawerMode('market');
-                    }
-                  : undefined
-              }
-              onOpenShipyard={
-                !pendingEncounter && !travelAnim && currentSystem.hasShipyard
-                  ? () => {
-                      setLandingSubTab('SHIPYARD');
-                      setDrawerMode('facility');
-                    }
-                  : undefined
-              }
+              onOpenGuide={() => setShowGuide(true)}
+              onExitToTitle={() => handleExitToTitle(false)}
+              onSaveAndExit={() => handleExitToTitle(true)}
             />
           )}
 
-          {/* In-Game Trader's Guide Modal */}
-          {showGuide && <TradersGuideModal onClose={() => setShowGuide(false)} />}
+          {/* In-Game Operations Manual Modal */}
+          {showGuide && <OperationsManualModal onClose={() => setShowGuide(false)} />}
 
           {/* In-Game Save Slots Switcher / Backup Modal */}
           {showSaveSlots && (
@@ -2404,6 +2826,12 @@ export default function App() {
               onSaveCopyToSlot={handleSaveCopyToSlot}
               onLoadSlot={handleContinueSlot}
               onDeleteSlot={handleDeleteSlot}
+              onImportedSlot={(slotId) => {
+                setSlotSummaries(listSlotSummaries());
+                if (slotId === activeSlotId) {
+                  handleContinueSlot(slotId);
+                }
+              }}
             />
           )}
 
@@ -2411,12 +2839,12 @@ export default function App() {
           {notice && (
             <div
               role="status"
-              className={`fixed bottom-5 right-5 z-[95] py-[14px] px-4 rounded-[12px] border text-xs font-medium shadow-lg transition-opacity ${
+              className={`fixed bottom-5 right-5 z-[95] py-[14px] px-4 rounded-[12px] border text-xs font-medium shadow-[0_0_20px_rgba(6,182,212,0.18)] backdrop-blur-md transition-opacity ${
                 notice.tone === 'good'
-                  ? 'bg-[#0E0E10] border-emerald-500 text-emerald-300'
+                  ? 'bg-[#040810]/95 border-emerald-500/60 text-emerald-300'
                   : notice.tone === 'warn'
-                  ? 'bg-[#0E0E10] border-rose-500 text-rose-300'
-                  : 'bg-[#0E0E10] border-[#242428] text-zinc-200'
+                  ? 'bg-[#040810]/95 border-rose-500/60 text-rose-300'
+                  : 'bg-[#040810]/95 border-cyan-500/40 text-cyan-100'
               }`}
             >
               {notice.text}

@@ -54,7 +54,7 @@ const SUBSYSTEM_LIST: { id: CombatSubsystem; label: string }[] = [
 function getSubsystemColor(cond: SubsystemCondition): string {
   if (cond === 'Offline') return 'text-rose-400 border-rose-500/40 bg-rose-500/10';
   if (cond === 'Impaired') return 'text-amber-400 border-amber-500/40 bg-amber-500/10';
-  return 'text-emerald-400 border-[#242428] bg-[#161618]';
+  return 'text-emerald-400 border-cyan-500/25 bg-[#040810]';
 }
 
 function getEffectiveEngineDisplay(vessel: CombatVesselState): number {
@@ -138,10 +138,10 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={result.isCombat ? 'Battle Results' : 'Encounter Results'}
-        className="fixed inset-0 z-[60] bg-[#0E0E10] flex items-center justify-center p-4"
+        className="fixed inset-0 z-[60] bg-[#03070E] flex items-center justify-center p-4"
       >
         {BACKGROUNDS.encounter && (
-          <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#0E0E10]">
+          <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#03070E]">
             <img
               src={BACKGROUNDS.encounter}
               alt={result.systemName}
@@ -150,10 +150,10 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
             />
           </div>
         )}
-        <div className="relative z-10 w-full max-w-lg bg-[#161618] border border-[#242428] rounded-[12px] p-6 space-y-5 shadow-2xl">
+        <div className="relative z-10 w-full max-w-lg bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[12px] p-6 space-y-5 shadow-[0_0_32px_rgba(6,182,212,0.18)]">
           {/* Header */}
-          <div className="flex items-start gap-3 border-b border-[#242428] pb-4">
-            <div className="p-2.5 rounded-[12px] bg-[#0E0E10] border border-[#242428] shrink-0">
+          <div className="flex items-start gap-3 border-b border-cyan-500/20 pb-4">
+            <div className="p-2.5 rounded-[12px] bg-[#070E18] border border-cyan-500/25 shrink-0">
               {resultIcon}
             </div>
             <div className="min-w-0 flex-1">
@@ -184,10 +184,10 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
           </div>
 
           {/* Ship Hull Integrity Meter */}
-          <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-2">
+          <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 space-y-2">
             <div className="flex items-center justify-between gap-2 text-xs">
               <span className="font-medium text-zinc-200 inline-flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-zinc-400" />
+                <Shield className="w-3.5 h-3.5 text-cyan-300" />
                 <span>
                   {result.shipName}{' '}
                   <span className="text-zinc-500 font-normal">
@@ -206,7 +206,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
               </span>
             </div>
 
-            <div className="relative h-2.5 w-full rounded-full bg-[#0E0E10] overflow-hidden border border-[#242428]">
+            <div className="relative h-2.5 w-full rounded-full bg-[#040810] overflow-hidden border border-cyan-500/25">
               {hullDamage > 0 && (
                 <div
                   className="absolute inset-y-0 left-0 bg-rose-500/35"
@@ -222,7 +222,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
 
           {/* Tactical Outcome Deltas */}
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4">
+            <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4">
               <div className="text-[11px] text-zinc-400 inline-flex items-center gap-1">
                 <Coins className="w-3 h-3 text-amber-400" />
                 <span>Credits</span>
@@ -247,9 +247,9 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
               </div>
             </div>
 
-            <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4">
+            <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4">
               <div className="text-[11px] text-zinc-400 inline-flex items-center gap-1">
-                <Shield className="w-3 h-3 text-sky-400" />
+                <Shield className="w-3 h-3 text-cyan-400" />
                 <span>Hull Integrity</span>
               </div>
               <div
@@ -265,9 +265,9 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
             </div>
 
             {result.fuelDelta !== 0 && (
-              <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4">
+              <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4">
                 <div className="text-[11px] text-zinc-400 inline-flex items-center gap-1">
-                  <Fuel className="w-3 h-3 text-sky-400" />
+                  <Fuel className="w-3 h-3 text-cyan-400" />
                   <span>Fuel Reserves</span>
                 </div>
                 <div
@@ -287,12 +287,12 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
           {(result.specialNote || result.cargoNote) && (
             <div className="space-y-2">
               {result.specialNote && (
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-emerald-500 text-xs text-emerald-300 leading-relaxed">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-emerald-500/60 text-xs text-emerald-300 leading-relaxed">
                   {result.specialNote}
                 </div>
               )}
               {result.cargoNote && (
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-amber-500 text-xs text-amber-300 leading-relaxed">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-amber-500/60 text-xs text-amber-300 leading-relaxed">
                   {result.cargoNote}
                 </div>
               )}
@@ -367,6 +367,8 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
     const engagementLabel =
       combatState.enemyKind === 'blockade'
         ? 'Pirate Blockade Battle'
+        : combatState.enemyKind === 'bounty'
+        ? 'Galactic Republic Bounty Intercept'
         : encounter.elitePursuer
         ? combatState.enemyKind === 'patrol'
           ? 'Apex Authority Hunter-Seeker'
@@ -380,10 +382,10 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label="Tactical Ship Combat"
-        className="fixed inset-0 z-[60] bg-[#0E0E10] flex items-center justify-center p-4"
+        className="fixed inset-0 z-[60] bg-[#03070E] flex items-center justify-center p-4"
       >
         {BACKGROUNDS.encounter && (
-          <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#0E0E10]">
+          <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#03070E]">
             <img
               src={BACKGROUNDS.encounter}
               alt={encounter.title}
@@ -392,11 +394,11 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
             />
           </div>
         )}
-        <div className="relative z-10 w-full max-w-3xl bg-[#161618] border border-[#242428] rounded-[12px] p-5 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
+        <div className="relative z-10 w-full max-w-3xl bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[12px] p-5 sm:p-6 space-y-4 shadow-[0_0_32px_rgba(6,182,212,0.18)] max-h-[92vh] overflow-y-auto">
           {/* Combat Header */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242428] pb-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-cyan-500/20 pb-3.5">
             <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-[12px] bg-[#0E0E10] border border-[#242428] shrink-0">
+              <div className="p-2.5 rounded-[12px] bg-[#070E18] border border-cyan-500/25 shrink-0">
                 <Swords className="w-5 h-5 text-rose-400" />
               </div>
               <div>
@@ -411,7 +413,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                 </h2>
               </div>
             </div>
-            <div className="px-3 py-1.5 rounded-lg bg-[#0E0E10] border border-[#242428] text-xs font-mono tabular-nums text-amber-400 font-semibold">
+            <div className="px-3 py-1.5 rounded-lg bg-[#070E18] border border-cyan-500/30 text-xs font-mono tabular-nums text-amber-400 font-semibold">
               Turn {combatState.turn}
             </div>
           </div>
@@ -419,7 +421,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
           {/* 2-Column Vessel Telemetry */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {/* Player Vessel */}
-            <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+            <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-medium text-sky-400">
@@ -452,7 +454,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                       {pVessel.shields}/{pVessel.maxShields}
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#0E0E10] border border-[#242428] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#040810] border border-cyan-500/25 overflow-hidden">
                     <div
                       className="h-full bg-cyan-400 transition-[width] duration-300"
                       style={{ width: `${pShieldPct}%` }}
@@ -471,7 +473,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                       {pVessel.hull}/{pVessel.maxHull}
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#0E0E10] border border-[#242428] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#040810] border border-cyan-500/25 overflow-hidden">
                     <div
                       className={`h-full transition-[width,background-color] duration-300 ${
                         pHullPct <= 25
@@ -506,7 +508,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
             </div>
 
             {/* Enemy Vessel */}
-            <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+            <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-[11px] font-medium text-rose-400">
@@ -534,7 +536,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                       {eVessel.shields}/{eVessel.maxShields}
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#0E0E10] border border-[#242428] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#040810] border border-cyan-500/25 overflow-hidden">
                     <div
                       className="h-full bg-cyan-400 transition-[width] duration-300"
                       style={{ width: `${eShieldPct}%` }}
@@ -553,7 +555,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                       {eVessel.hull}/{eVessel.maxHull}
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#0E0E10] border border-[#242428] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#040810] border border-cyan-500/25 overflow-hidden">
                     <div
                       className="h-full bg-rose-500 transition-[width] duration-300"
                       style={{ width: `${eHullPct}%` }}
@@ -573,12 +575,12 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                       type="button"
                       onClick={() => setSelectedSubsystem(sub.id)}
                       title={`Select ${sub.label} as subsystem target`}
-                      className={`px-2 py-1.5 rounded-md border text-center transition-colors ${getSubsystemColor(
+                      className={`px-2 py-1.5 rounded-md border text-center transition-colors cursor-pointer ${getSubsystemColor(
                         cond
                       )} ${
                         isTarget
                           ? 'ring-1 ring-amber-400 border-amber-400/80'
-                          : 'hover:border-[#242428]'
+                          : 'hover:border-cyan-400/50'
                       }`}
                     >
                       <div className="text-[10px] text-zinc-400 flex items-center justify-center gap-1">
@@ -596,7 +598,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
           </div>
 
           {/* Target Subsystem Selector + 4 Tactical Turn Actions */}
-          <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+          <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-medium text-zinc-300 inline-flex items-center gap-1.5">
                 <Crosshair className="w-3.5 h-3.5 text-amber-400" />
@@ -608,10 +610,10 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
                     key={sub.id}
                     type="button"
                     onClick={() => setSelectedSubsystem(sub.id)}
-                    className={`px-2.5 py-1 text-xs rounded-md border transition-colors ${
+                    className={`px-2.5 py-1 text-xs rounded-md border transition-colors cursor-pointer ${
                       selectedSubsystem === sub.id
                         ? 'bg-amber-400 text-zinc-950 border-amber-400 font-semibold'
-                        : 'bg-[#161618] border-[#242428] text-zinc-300 hover:border-[#242428]'
+                        : 'bg-[#040810] border-cyan-500/25 text-zinc-300 hover:border-cyan-400/50'
                     }`}
                   >
                     {sub.label}
@@ -624,7 +626,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
               <button
                 type="button"
                 onClick={() => onCombatAction('fire')}
-                className="py-[14px] px-4 rounded-[12px] bg-[#161618] border border-rose-500 hover:bg-[#0E0E10] text-left transition-colors space-y-1"
+                className="py-[14px] px-4 rounded-[12px] bg-[#040810] border border-rose-500 hover:bg-[#081322] text-left transition-colors space-y-1 cursor-pointer"
               >
                 <div className="text-xs font-semibold text-rose-200 inline-flex items-center gap-1.5">
                   <Swords className="w-3.5 h-3.5 text-rose-400" />
@@ -638,7 +640,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
               <button
                 type="button"
                 onClick={() => onCombatAction('target_system', selectedSubsystem)}
-                className="py-[14px] px-4 rounded-[12px] bg-[#161618] border border-amber-400 hover:bg-[#0E0E10] text-left transition-colors space-y-1"
+                className="py-[14px] px-4 rounded-[12px] bg-[#040810] border border-amber-400 hover:bg-[#081322] text-left transition-colors space-y-1 cursor-pointer"
               >
                 <div className="text-xs font-semibold text-amber-200 inline-flex items-center gap-1.5">
                   <Crosshair className="w-3.5 h-3.5 text-amber-400" />
@@ -659,7 +661,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
               <button
                 type="button"
                 onClick={() => onCombatAction('boost_shields')}
-                className="py-[14px] px-4 rounded-[12px] bg-[#161618] border border-cyan-500 hover:bg-[#0E0E10] text-left transition-colors space-y-1"
+                className="py-[14px] px-4 rounded-[12px] bg-[#040810] border border-cyan-500 hover:bg-[#081322] text-left transition-colors space-y-1 cursor-pointer"
               >
                 <div className="text-xs font-semibold text-cyan-200 inline-flex items-center gap-1.5">
                   <Zap className="w-3.5 h-3.5 text-cyan-400" />
@@ -673,11 +675,11 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
               <button
                 type="button"
                 onClick={() => onCombatAction('disengage')}
-                className="py-[14px] px-4 rounded-[12px] bg-[#161618] border border-[#242428] hover:border-[#242428] hover:bg-[#0E0E10] text-left transition-colors space-y-1"
+                className="py-[14px] px-4 rounded-[12px] bg-[#040810] border border-cyan-500/30 hover:border-cyan-400/60 hover:bg-[#081322] text-left transition-colors space-y-1 cursor-pointer"
               >
                 <div className="text-xs font-semibold text-zinc-100 inline-flex items-center justify-between w-full">
                   <span className="inline-flex items-center gap-1.5">
-                    <Navigation className="w-3.5 h-3.5 text-zinc-300" />
+                    <Navigation className="w-3.5 h-3.5 text-cyan-300" />
                     <span>Attempt Disengage</span>
                   </span>
                   <span className="font-mono text-[11px] text-amber-400">
@@ -692,7 +694,7 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
           </div>
 
           {/* Turn Combat Log */}
-          <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-1.5">
+          <div className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-[14px] px-4 space-y-1.5">
             <div className="text-[11px] font-medium text-zinc-400">
               Tactical Combat Log
             </div>
@@ -722,7 +724,9 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
   }
 
   const icon =
-    encounter.kind === 'pirate' ? (
+    encounter.kind === 'bounty' ? (
+      <Crosshair className="w-5 h-5 text-amber-400" />
+    ) : encounter.kind === 'pirate' ? (
       <AlertTriangle className="w-5 h-5 text-rose-400" />
     ) : encounter.kind === 'customs' ? (
       <ShieldAlert className="w-5 h-5 text-amber-400" />
@@ -737,10 +741,10 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={encounter.title}
-      className="fixed inset-0 z-[60] bg-[#0E0E10] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[60] bg-[#03070E] flex items-center justify-center p-4"
     >
       {BACKGROUNDS.encounter && (
-        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#0E0E10]">
+        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#03070E]">
           <img
             src={BACKGROUNDS.encounter}
             alt={encounter.title}
@@ -749,20 +753,24 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
           />
         </div>
       )}
-      <div className="relative z-10 w-full max-w-lg bg-[#161618] border border-[#242428] rounded-[12px] p-6 space-y-5 shadow-2xl">
-        <div className="flex items-start gap-3 border-b border-[#242428] pb-4">
-          <div className="p-2.5 rounded-[12px] bg-[#0E0E10] border border-[#242428] shrink-0">
+      <div className="relative z-10 w-full max-w-lg bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[12px] p-6 space-y-5 shadow-[0_0_32px_rgba(6,182,212,0.18)]">
+        <div className="flex items-start gap-3 border-b border-cyan-500/20 pb-4">
+          <div className="p-2.5 rounded-[12px] bg-[#070E18] border border-cyan-500/25 shrink-0">
             {icon}
           </div>
           <div>
             <div
               className={`text-xs font-medium ${
-                encounter.isBlockade || encounter.stealthBreached || encounter.elitePursuer
+                encounter.kind === 'bounty'
+                  ? 'text-amber-400'
+                  : encounter.isBlockade || encounter.stealthBreached || encounter.elitePursuer
                   ? 'text-rose-400'
                   : 'text-zinc-400'
               }`}
             >
-              {encounter.isBlockade
+              {encounter.kind === 'bounty'
+                ? 'Galactic Republic Warrant · Auto-Ambush'
+                : encounter.isBlockade
                 ? 'Orbital Blockade Interception'
                 : encounter.elitePursuer && encounter.stealthBreached
                 ? 'Apex Pursuer · Stealth Compromised'
@@ -793,12 +801,12 @@ export const EncounterModal: React.FC<EncounterModalProps> = ({
             const tone = opt.highlightTone;
             const optionClass =
               tone === 'emerald'
-                ? 'bg-[#0E0E10] border-emerald-400 hover:border-emerald-300 hover:bg-[#161618]'
+                ? 'bg-[#070E18] border-emerald-400 hover:border-emerald-300 hover:bg-[#081322]'
                 : tone === 'cyan'
-                ? 'bg-[#0E0E10] border-cyan-400 hover:border-cyan-300 hover:bg-[#161618]'
+                ? 'bg-[#070E18] border-cyan-400 hover:border-cyan-300 hover:bg-[#081322]'
                 : tone === 'amber'
-                ? 'bg-[#0E0E10] border-amber-400 hover:border-amber-300 hover:bg-[#161618]'
-                : 'bg-[#0E0E10] border-[#242428] hover:border-amber-400 hover:bg-[#161618]';
+                ? 'bg-[#070E18] border-amber-400 hover:border-amber-300 hover:bg-[#081322]'
+                : 'bg-[#070E18] border-cyan-500/25 hover:border-amber-400 hover:bg-[#081322]';
 
             return (
               <button

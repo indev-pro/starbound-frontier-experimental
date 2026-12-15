@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { COMMODITY_MAP } from '../data/commodities';
 import { ComputedShipStats, UnderworldFrontInfo } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import { Contract, PlayerState, StarSystem } from '../types/game';
 import { soundFX } from '../utils/sound';
 
@@ -93,7 +94,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
       <div className="max-w-[1260px] w-full mx-auto flex-1 min-h-0 flex flex-col gap-4">
         {/* Header */}
         <div
-          className={`shrink-0 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#242428] ${
+          className={`shrink-0 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-cyan-500/25 ${
             embedded ? 'pb-3' : 'pb-4'
           }`}
         >
@@ -102,7 +103,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
               <Skull className="w-3.5 h-3.5" />
               <span>{system.name} Underworld Den</span>
               <span aria-hidden="true">·</span>
-              <span>{system.security}</span>
+              <span>{formatSecurityLabel(system.security)}</span>
               {frontInfo?.frequencyLabel && (
                 <>
                   <span aria-hidden="true">·</span>
@@ -149,7 +150,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
           {/* Left Column: Contraband Exchange + Syndicate High-Interest Loans */}
           <div className="lg:col-span-7 flex flex-col min-h-0 gap-4">
             {/* Contraband Exchange */}
-            <div className="shrink-0 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+            <div className="shrink-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                   <EyeOff className="w-4 h-4 text-rose-400" />
@@ -160,9 +161,9 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                 </p>
               </div>
 
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="flex items-start gap-3.5">
-                  <div className="w-14 h-14 rounded-[12px] border border-[#242428] bg-[#161618] flex items-center justify-center shrink-0 overflow-hidden">
+                  <div className="w-14 h-14 rounded-[12px] border border-cyan-500/30 bg-[#040810] flex items-center justify-center shrink-0 overflow-hidden">
                     {stimsDef?.imagePath && !imgFailed ? (
                       <img
                         src={stimsDef.imagePath}
@@ -198,7 +199,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                       soundFX.playTrade();
                       onBuyCommodity('neural_stims', 1);
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-zinc-100 hover:bg-[#0E0E10] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg bg-[#040810] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     <ArrowUpRight className="w-3.5 h-3.5 text-amber-400" />
                     <span>Buy 1t</span>
@@ -210,7 +211,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                       soundFX.playTrade();
                       onSellCommodity('neural_stims', 1);
                     }}
-                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-zinc-100 hover:bg-[#0E0E10] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold rounded-lg bg-[#040810] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     <ArrowDownRight className="w-3.5 h-3.5 text-emerald-400" />
                     <span>Sell 1t</span>
@@ -220,7 +221,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
             </div>
 
             {/* Syndicate High-Interest Credit */}
-            <div className="flex-1 min-h-0 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col gap-3">
+            <div className="flex-1 min-h-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 flex flex-col gap-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
               <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
@@ -242,7 +243,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                   return (
                     <div
                       key={offer.id}
-                      className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-0.5">
                         <div className="text-xs font-semibold text-zinc-100">
@@ -268,7 +269,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                           soundFX.playTrade();
                           onTakeSyndicateLoan(offer.amount, offer.repay);
                         }}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-rose-300 hover:bg-[#0E0E10] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#040810] border border-rose-500/35 text-rose-300 hover:bg-rose-950/35 hover:border-rose-400/60 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" />
                         <span>Take {offer.amount.toLocaleString()}</span>
@@ -279,7 +280,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
               </div>
 
               {syndicateDebt > 0 && (
-                <div className="pt-3 border-t border-[#242428] space-y-2.5">
+                <div className="pt-3 border-t border-cyan-500/20 space-y-2.5">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-zinc-300 font-medium">Settle Syndicate Marker</span>
                     <span className="font-mono tabular-nums text-rose-400 font-semibold">
@@ -294,7 +295,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                         soundFX.playTrade();
                         onRepaySyndicateDebt(2500);
                       }}
-                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:bg-[#161618] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       Pay 2,500
                     </button>
@@ -305,7 +306,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                         soundFX.playTrade();
                         onRepaySyndicateDebt(10000);
                       }}
-                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:bg-[#161618] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       Pay 10,000
                     </button>
@@ -316,7 +317,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                         soundFX.playTrade();
                         onRepaySyndicateDebt(syndicateDebt);
                       }}
-                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors"
+                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors"
                     >
                       Settle All
                     </button>
@@ -328,7 +329,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
 
           {/* Right: Syndicate Contacts & Smuggling Services */}
           <div className="lg:col-span-5 flex flex-col min-h-0">
-            <div className="flex-1 min-h-0 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col gap-3">
+            <div className="flex-1 min-h-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 flex flex-col gap-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
               <div className="shrink-0">
                 <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                   <ShieldAlert className="w-4 h-4 text-amber-400" />
@@ -340,7 +341,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
               </div>
 
               <div className="flex-1 min-h-0 overflow-y-auto pr-1 space-y-3">
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] space-y-2">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="text-xs font-semibold text-zinc-100">
                       Forged Sector Transponder
@@ -364,7 +365,7 @@ export const BlackMarketPanel: React.FC<BlackMarketPanelProps> = ({
                       soundFX.playSuccess();
                       onBuyTransponder(transponderCost);
                     }}
-                    className="w-full px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-zinc-200 hover:bg-[#0E0E10] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    className="w-full px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#040810] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   >
                     Acquire Transponder (+5 Jumps)
                   </button>

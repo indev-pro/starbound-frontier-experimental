@@ -2,9 +2,11 @@ export type GameScreen = 'TITLE_MENU' | 'PLAYING' | 'GAME_OVER';
 
 export type ActiveTab = 'GALAXY_MAP' | 'MARKET';
 
-export type LandingTab = 'OVERVIEW' | 'SHIPYARD' | 'CONTRACTS' | 'CASINO' | 'BANK';
+export type LandingTab = 'OVERVIEW' | 'SHIPYARD' | 'CONTRACTS' | 'FLIGHT_SCHOOL' | 'CASINO' | 'BANK';
 
-export type JobLicense = 'Cargo' | 'Taxi' | 'Courier';
+export type JobLicense = 'Freight Hauler' | 'Transit' | 'Bounty Hunter';
+
+export type BountyTargetKind = 'wanted' | 'pirates' | 'blockade';
 
 export type Difficulty = 'Frontier' | 'Tycoon' | 'Ironclad';
 export type GalaxySize = 'Standard' | 'Vast';
@@ -21,6 +23,8 @@ export type EconomyType =
   | 'Frontier';
 
 export type SecurityLevel = 'High Security' | 'Contested' | 'Lawless';
+
+export type PortAdministration = 'Core Republic' | 'Fringe Outpost';
 
 export type CommodityClass =
   | 'Raw Materials'
@@ -115,6 +119,9 @@ export interface StarSystem {
   techLevel: number;
   population: number; // in millions
   security: SecurityLevel;
+  administration?: PortAdministration;
+  salesTaxRate?: number;
+  dockingFee?: number;
   neighbors: string[];
   market: Record<string, MarketEntry>;
   activeEvent: SystemEvent | null;
@@ -191,7 +198,7 @@ export type ContractLoadMode = 'auto' | 'manual';
 export interface Contract {
   id: string;
   title: string;
-  type: 'Haulage' | 'Urgent Supply' | 'Taxi' | 'Courier';
+  type: 'Haulage' | 'Urgent Supply' | 'Taxi' | 'Bounty' | 'Pirate Sweep' | 'Blockade';
   licenseRequired: JobLicense;
   loadMode?: ContractLoadMode;
   originSystemId: string;
@@ -199,6 +206,11 @@ export interface Contract {
   commodityId?: string;
   quantity?: number;
   passengers?: number;
+  bountyKind?: BountyTargetKind;
+  targetName?: string;
+  targetVesselClass?: string;
+  offense?: string;
+  targetNeutralized?: boolean;
   rewardCredits: number;
   deadlineDay: number;
   acceptedDay?: number;
@@ -235,13 +247,25 @@ export interface EncounterOption {
 export interface TravelEncounter {
   id: string;
   title: string;
-  kind: 'pirate' | 'distress' | 'salvage' | 'customs' | 'anomaly';
+  kind: 'pirate' | 'distress' | 'salvage' | 'customs' | 'anomaly' | 'bounty';
   description: string;
   systemId: string;
   fromSystemId?: string;
   isBlockade?: boolean;
   stealthBreached?: boolean;
   elitePursuer?: boolean;
+  bountyContractId?: string;
+  bountyKind?: BountyTargetKind;
+  bountyTargetName?: string;
+  bountyVesselClass?: string;
+  bountyOffense?: string;
+  bountyScale?: {
+    hull: number;
+    shields: number;
+    firepower: number;
+    enginePower: number;
+    salvageCredits: number;
+  };
   options: EncounterOption[];
 }
 
@@ -275,7 +299,10 @@ export interface CombatState {
   encounterId: string;
   systemId: string;
   isBlockade: boolean;
-  enemyKind: 'pirate' | 'blockade' | 'patrol';
+  enemyKind: 'pirate' | 'blockade' | 'patrol' | 'bounty';
+  bountyContractId?: string;
+  bountyKind?: BountyTargetKind;
+  bountyTargetName?: string;
   turn: number;
   player: CombatVesselState;
   enemy: CombatVesselState;
@@ -370,6 +397,9 @@ export interface TradeRouteResult {
   profitPerDay: number;
   profitPerTon: number;
   destinationSecurity: SecurityLevel;
+  destinationAdmin?: PortAdministration;
+  salesTaxRate?: number;
+  salesTaxCredits?: number;
 }
 
 export interface ShipMortgageState {
@@ -389,6 +419,7 @@ export interface ShipMortgageState {
 
 export interface PlayerState {
   captainName: string;
+  portraitPath?: string;
   credits: number;
   bankBalance?: number;
   bankInterestEarned?: number;
@@ -404,6 +435,7 @@ export interface PlayerState {
   currentSystemId: string;
   ship: PlayerShip;
   licenses: JobLicense[];
+  flightSchoolAttempts?: Partial<Record<JobLicense, boolean>>;
   activeContracts: Contract[];
   intelCache: Record<string, MarketSnapshot>;
   miningCooldownsBySystem?: Record<string, MiningCooldownRecord>;
@@ -411,6 +443,21 @@ export interface PlayerState {
   unlockedMilestones?: Record<string, number>;
   activeTitleId?: string;
   warehouses?: Record<string, StarportWarehouse>;
+}
+
+export interface FlightExamResult {
+  passed: boolean;
+  score: number;
+  peakLockPct?: number;
+  faresCompleted?: number;
+  targetFares?: number;
+  gatesCleared?: number;
+  targetGates?: number;
+  timeElapsed: number;
+  hullRemaining: number;
+  maxHull: number;
+  summary: string;
+  failReason?: string;
 }
 
 export interface GalaxyState {

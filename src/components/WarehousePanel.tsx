@@ -16,6 +16,7 @@ import {
   getWarehouseUsedTons,
   WAREHOUSE_TIERS,
 } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import {
   GalaxyState,
   PlayerState,
@@ -119,9 +120,9 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-4 overflow-hidden">
       {/* Top Banner: Status & Manifest Button */}
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-5">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-5 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 rounded-[12px] bg-[#0E0E10] border border-[#242428] text-amber-400">
+          <div className="p-2.5 rounded-[12px] bg-[#070E18] border border-cyan-500/25 text-amber-400">
             <Archive className="w-5 h-5" />
           </div>
           <div>
@@ -147,7 +148,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                 soundFX.playClick();
                 setShowManifestModal(true);
               }}
-              className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-200 hover:text-amber-300 hover:border-amber-400/50 transition-colors flex items-center gap-1.5"
+              className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/30 text-cyan-100 hover:text-amber-300 hover:border-cyan-400/60 transition-colors flex items-center gap-1.5"
             >
               <Layers className="w-3.5 h-3.5 text-amber-400" />
               <span>Galaxy Stockpile Manifest ({galaxyManifest.length})</span>
@@ -171,7 +172,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
 
       {/* Main Area: Rented Storage View OR Lease Proposal */}
       {!warehouse ? (
-        <div className="flex-1 min-h-0 overflow-y-auto bg-[#0E0E10] border border-[#242428] rounded-[12px] p-5 lg:p-7 flex flex-col justify-center">
+        <div className="flex-1 min-h-0 overflow-y-auto bg-[#040810] border border-cyan-500/30 rounded-[12px] p-5 lg:p-7 flex flex-col justify-center shadow-[0_0_24px_rgba(6,182,212,0.08)]">
           <div className="max-w-3xl mx-auto w-full space-y-6">
             <div className="text-center space-y-2">
               <span className="text-xs font-mono uppercase tracking-wider text-amber-400">
@@ -197,7 +198,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                 return (
                   <div
                     key={tier.tier}
-                    className="bg-[#161618] border border-[#242428] rounded-[12px] p-4 flex flex-col justify-between hover:border-amber-400/40 transition-colors"
+                    className="bg-[#070E18] border border-cyan-500/25 rounded-[12px] p-4 flex flex-col justify-between hover:border-cyan-400/55 transition-colors"
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-xs text-zinc-400">
@@ -207,7 +208,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                         </span>
                       </div>
                       <div className="text-base font-bold text-zinc-100">{tier.label}</div>
-                      <div className="text-xs text-zinc-400 space-y-1 pt-2 border-t border-[#242428]">
+                      <div className="text-xs text-zinc-400 space-y-1 pt-2 border-t border-cyan-500/20">
                         <div className="flex justify-between font-mono tabular-nums">
                           <span>Initial Lease:</span>
                           <span className="text-amber-300 font-semibold">
@@ -244,9 +245,9 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
         /* Rented Storage: Dual Logistics Desk */
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Column 1: Ship Hold -> Deposit */}
-          <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] overflow-hidden flex flex-col min-h-0">
+          <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] overflow-hidden flex flex-col min-h-0 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
             {/* Header */}
-            <div className="px-4 py-3 bg-[#161618] border-b border-[#242428] flex items-center justify-between gap-2">
+            <div className="px-4 py-3 bg-[#070E18] border-b border-cyan-500/20 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Package className="w-4 h-4 text-amber-400" />
                 <span className="text-xs font-bold text-zinc-200">Ship Cargo Hold</span>
@@ -260,7 +261,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
             </div>
 
             {/* Filter */}
-            <div className="p-3 border-b border-[#242428] bg-[#161618]/50">
+            <div className="p-3 border-b border-cyan-500/20 bg-[#070E18]/60">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -268,7 +269,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                   value={depositFilter}
                   onChange={(e) => setDepositFilter(e.target.value)}
                   placeholder="Filter ship cargo..."
-                  className="w-full pl-8 pr-3 py-1 text-xs bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
+                  className="w-full pl-8 pr-3 py-1 text-xs bg-[#040810] border border-cyan-500/25 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
                 />
               </div>
             </div>
@@ -284,7 +285,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                 return (
                   <div
                     key={`hold_${item.commodityId}`}
-                    className="p-3 rounded-lg bg-[#161618] border border-[#242428] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-3 rounded-lg bg-[#070E18] border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
                       <div className="text-xs font-semibold text-zinc-100">{def.name}</div>
@@ -303,7 +304,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
 
                     <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                       {/* Amount controls */}
-                      <div className="flex items-center gap-1 bg-[#0E0E10] border border-[#242428] rounded-md p-0.5 text-xs font-mono tabular-nums">
+                      <div className="flex items-center gap-1 bg-[#040810] border border-cyan-500/25 rounded-md p-0.5 text-xs font-mono tabular-nums">
                         <button
                           type="button"
                           disabled={currentQty <= 1}
@@ -355,9 +356,9 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
           </div>
 
           {/* Column 2: Starport Locker -> Withdraw */}
-          <div className="bg-[#0E0E10] border border-[#242428] rounded-[12px] overflow-hidden flex flex-col min-h-0">
+          <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] overflow-hidden flex flex-col min-h-0 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
             {/* Header */}
-            <div className="px-4 py-3 bg-[#161618] border-b border-[#242428] flex items-center justify-between gap-2">
+            <div className="px-4 py-3 bg-[#070E18] border-b border-cyan-500/20 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Archive className="w-4 h-4 text-teal-400" />
                 <span className="text-xs font-bold text-zinc-200">
@@ -377,7 +378,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
             </div>
 
             {/* Filter */}
-            <div className="p-3 border-b border-[#242428] bg-[#161618]/50">
+            <div className="p-3 border-b border-cyan-500/20 bg-[#070E18]/60">
               <div className="relative">
                 <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -385,7 +386,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                   value={withdrawFilter}
                   onChange={(e) => setWithdrawFilter(e.target.value)}
                   placeholder="Filter stored commodities..."
-                  className="w-full pl-8 pr-3 py-1 text-xs bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-teal-400"
+                  className="w-full pl-8 pr-3 py-1 text-xs bg-[#040810] border border-cyan-500/25 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
                 />
               </div>
             </div>
@@ -403,7 +404,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                 return (
                   <div
                     key={`stored_${item.commodityId}`}
-                    className="p-3 rounded-lg bg-[#161618] border border-[#242428] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    className="p-3 rounded-lg bg-[#070E18] border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                   >
                     <div>
                       <div className="text-xs font-semibold text-zinc-100">{def.name}</div>
@@ -422,7 +423,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
 
                     <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
                       {/* Amount controls */}
-                      <div className="flex items-center gap-1 bg-[#0E0E10] border border-[#242428] rounded-md p-0.5 text-xs font-mono tabular-nums">
+                      <div className="flex items-center gap-1 bg-[#040810] border border-cyan-500/25 rounded-md p-0.5 text-xs font-mono tabular-nums">
                         <button
                           type="button"
                           disabled={currentQty <= 1}
@@ -477,9 +478,9 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
 
       {/* Upgrade Locker Modal */}
       {showUpgradeModal && warehouse && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-xl w-full bg-[#0E0E10] border border-[#242428] rounded-[16px] p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-[#242428] pb-3">
+        <div className="fixed inset-0 z-50 bg-[#03070E]/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-xl w-full bg-[#040810] border border-cyan-500/35 rounded-[16px] p-6 space-y-5 shadow-[0_0_32px_rgba(6,182,212,0.18)]">
+            <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3">
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400">
                   Starport Expansion
@@ -494,7 +495,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowUpgradeModal(false)}
-                className="p-1 rounded text-zinc-400 hover:text-zinc-100"
+                className="p-1 rounded text-zinc-400 hover:text-cyan-100"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -514,7 +515,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                 return (
                   <div
                     key={`upg_${tier.tier}`}
-                    className="p-3.5 rounded-lg bg-[#161618] border border-[#242428] flex items-center justify-between gap-3"
+                    className="p-3.5 rounded-lg bg-[#070E18] border border-cyan-500/25 flex items-center justify-between gap-3"
                   >
                     <div>
                       <div className="text-sm font-bold text-zinc-100">{tier.label}</div>
@@ -556,10 +557,10 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
 
       {/* Galaxy-Wide Stockpile Manifest Modal */}
       {showManifestModal && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="max-w-4xl w-full max-h-[85vh] bg-[#0E0E10] border border-[#242428] rounded-[16px] flex flex-col shadow-2xl overflow-hidden">
+        <div className="fixed inset-0 z-50 bg-[#03070E]/85 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="max-w-4xl w-full max-h-[85vh] bg-[#040810] border border-cyan-500/35 rounded-[16px] flex flex-col shadow-[0_0_32px_rgba(6,182,212,0.18)] overflow-hidden">
             {/* Header */}
-            <div className="p-5 bg-[#161618] border-b border-[#242428] flex items-center justify-between">
+            <div className="p-5 bg-[#070E18] border-b border-cyan-500/20 flex items-center justify-between">
               <div>
                 <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400">
                   Interstellar Logistics
@@ -574,14 +575,14 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
               <button
                 type="button"
                 onClick={() => setShowManifestModal(false)}
-                className="p-1 rounded text-zinc-400 hover:text-zinc-100"
+                className="p-1 rounded text-zinc-400 hover:text-cyan-100"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Overall Totals Ribbon */}
-            <div className="px-5 py-3 bg-[#0E0E10] border-b border-[#242428] grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums text-center">
+            <div className="px-5 py-3 bg-[#040810] border-b border-cyan-500/20 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs font-mono tabular-nums text-center">
               <div>
                 <div className="text-zinc-400 text-[11px]">Leased Ports</div>
                 <div className="text-zinc-100 font-bold text-sm mt-0.5">
@@ -615,9 +616,9 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                 return (
                   <div
                     key={entry.systemId}
-                    className="p-4 rounded-xl bg-[#161618] border border-[#242428] space-y-3"
+                    className="p-4 rounded-xl bg-[#070E18] border border-cyan-500/25 space-y-3"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#242428] pb-2.5">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-cyan-500/20 pb-2.5">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-zinc-100 text-sm">
                           {entry.systemName}
@@ -628,7 +629,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                           </span>
                         ) : (
                           <span className="text-[11px] text-zinc-500 font-mono">
-                            {entry.economy} · {entry.security}
+                            {entry.economy} · {formatSecurityLabel(entry.security)}
                           </span>
                         )}
                       </div>
@@ -650,7 +651,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                               setShowManifestModal(false);
                               onPlotSystem(entry.systemId);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded bg-[#0E0E10] border border-[#242428] text-amber-300 hover:border-amber-400"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold rounded bg-[#040810] border border-cyan-500/30 text-amber-300 hover:border-cyan-400/60"
                           >
                             <Navigation className="w-3 h-3" />
                             <span>Plot Course</span>
@@ -664,7 +665,7 @@ export const WarehousePanel: React.FC<WarehousePanelProps> = ({
                       {entry.items.map((it) => (
                         <div
                           key={`${entry.systemId}_${it.commodityId}`}
-                          className="p-2.5 rounded-lg bg-[#0E0E10] border border-[#242428] text-xs flex items-center justify-between font-mono tabular-nums"
+                          className="p-2.5 rounded-lg bg-[#040810] border border-cyan-500/20 text-xs flex items-center justify-between font-mono tabular-nums"
                         >
                           <div>
                             <div className="font-semibold text-zinc-100">{it.name}</div>

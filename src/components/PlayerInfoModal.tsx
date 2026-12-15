@@ -1,12 +1,9 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-  X,
   Coins,
-  Fuel,
   Shield,
   Package,
   Compass,
-  TrendingUp,
   Wrench,
   Trash2,
   Trophy,
@@ -22,6 +19,12 @@ import {
   Gauge,
   Boxes,
   ArrowRight,
+  ClipboardList,
+  Clock,
+  Navigation,
+  Users,
+  Crosshair,
+  ShieldAlert,
 } from 'lucide-react';
 import {
   COMMODITY_MAP,
@@ -40,16 +43,19 @@ import {
 } from '../data/milestones';
 import {
   ComputedShipStats,
+  findShortestRoute,
   getPassengersUsed,
   getPlayerMortgageBreakdown,
 } from '../engine/economyEngine';
 import {
+  Contract,
   GalaxyState,
+  JobLicense,
   PlayerState,
   ShipUpgrade,
   StarSystem,
 } from '../types/game';
-import { formatGameDate, formatGameDateWithDay } from '../utils/date';
+import { formatGameDate } from '../utils/date';
 import { soundFX } from '../utils/sound';
 import { useRightClickBack } from '../utils/rightClickBack';
 
@@ -65,6 +71,10 @@ interface PlayerInfoModalProps {
   onClose: () => void;
   onJettisonCargo: (commodityId: string, quantity?: number) => void;
   onSelectTitle: (titleId: string) => void;
+  onCompleteContract?: (contractId: string) => void;
+  onEngageBountyTarget?: (contractId: string) => void;
+  onPlotAndJump?: (systemId: string) => void;
+  onOpenContracts?: () => void;
   onOpenMarket?: () => void;
   onOpenManufacturing?: () => void;
   onOpenShipyard?: () => void;
@@ -110,6 +120,15 @@ function UpgradeIcon({ category }: { category?: ShipUpgrade['category'] }) {
   }
 }
 
+function resolveContractLicense(ctr: Contract): JobLicense {
+  if (ctr.licenseRequired) return ctr.licenseRequired;
+  if (ctr.type === 'Taxi') return 'Transit';
+  if (ctr.type === 'Bounty' || ctr.type === 'Pirate Sweep' || ctr.type === 'Blockade') {
+    return 'Bounty Hunter';
+  }
+  return 'Freight Hauler';
+}
+
 export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
   player,
   galaxy,
@@ -119,6 +138,10 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
   onClose,
   onJettisonCargo,
   onSelectTitle,
+  onCompleteContract,
+  onEngageBountyTarget,
+  onPlotAndJump,
+  onOpenContracts,
   onOpenMarket,
   onOpenManufacturing,
   onOpenShipyard,
@@ -191,26 +214,19 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
   const currentShipDef =
     SHIP_CLASSES.find((s) => s.id === player.ship.classId) ?? SHIP_CLASSES[0];
   const shipTradeInValue = Math.round(currentShipDef.baseCost * 0.65);
-  const totalNetWorth = player.credits + totalCargoValue + shipTradeInValue;
 
-  const estMaxJumpRangeLy = Math.round(
-    (player.ship.fuel / Math.max(1, shipStats.jumpEfficiency)) * 100
-  );
-
-  const fuelPct = Math.round(
-    (player.ship.fuel / Math.max(1, shipStats.maxFuel)) * 100
-  );
-  const hullPct = Math.round(
-    (player.ship.hull / Math.max(1, shipStats.maxHull)) * 100
-  );
   const passengersUsed = getPassengersUsed(player.activeContracts);
   const ownedLicenses = player.licenses ?? [];
+  const activeContracts = useMemo(
+    () => player.activeContracts.filter((c) => c.status === 'Active'),
+    [player.activeContracts]
+  );
   const autoLoadCharters = useMemo(
     () =>
-      player.activeContracts.filter(
-        (c) => c.status === 'Active' && c.loadMode === 'auto' && (c.quantity ?? 0) > 0
+      activeContracts.filter(
+        (c) => c.loadMode === 'auto' && (c.quantity ?? 0) > 0
       ),
-    [player.activeContracts]
+    [activeContracts]
   );
   const centralDebt = player.debt ?? 0;
   const mortgageBreakdown = getPlayerMortgageBreakdown(player);
@@ -276,56 +292,35 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
   }, [installedGear, invScope, normalizedSearch]);
 
   return (
-    <div className="fixed top-[98px] left-4 z-[90] pointer-events-none">
+    <div className="fixed top-[270px] left-3 z-[90] pointer-events-none">
       <div
-        className={`pointer-events-auto w-[min(42rem,calc(100vw-2rem))] bg-[#161618] border border-t-0 border-[#242428] rounded-b-[12px] overflow-hidden flex flex-col max-h-[calc(100vh-7.5rem)] shadow-[0_24px_64px_rgba(0,0,0,0.85)] origin-top transition-all duration-200 ease-out ${
+        className={`pointer-events-auto w-[min(46rem,calc(100vw-1.5rem))] bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[12px] overflow-hidden flex flex-col max-h-[calc(100vh-17.75rem)] shadow-[0_24px_64px_rgba(0,0,0,0.85),0_0_32px_rgba(6,182,212,0.16)] origin-top transition-all duration-200 ease-out ${
           isOpenAnim ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-4'
         }`}
       >
-        {/* Header */}
-        <div className="px-4 sm:px-5 py-3 bg-[#161618] border-b border-[#242428] flex flex-col gap-2.5 shrink-0">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <h2
-              className="text-lg font-bold text-zinc-50 flex flex-wrap items-center gap-1.5"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              <span>{player.captainName}</span>
-              <span className="text-zinc-600" aria-hidden="true">·</span>
-              <span className="text-amber-400 text-sm font-semibold">
-                {player.ship.customName}
-              </span>
-            </h2>
-            <div className="text-[11px] text-zinc-400 flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-zinc-200">
-                {formatGameDateWithDay(galaxy.day)}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{galaxy.difficulty}</span>
-              <span aria-hidden="true">·</span>
-              <span>
-                {ownedLicenses.length > 0
-                  ? ownedLicenses.map(formatLicenseName).join(', ')
-                  : 'Unlicensed Trader'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono">Seed {galaxy.seed}</span>
-            </div>
-          </div>
+        {/* Header: Ship Name + Tabs Across */}
+        <div className="px-4 sm:px-5 py-3 bg-[#070E18] border-b border-cyan-500/25 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <h2
+            className="text-lg font-bold text-amber-400 truncate"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
+            {player.ship.customName}
+          </h2>
 
-          <div className="flex items-center gap-1 p-1 bg-[#0E0E10] border border-[#242428] rounded-[10px] self-start max-w-full overflow-x-auto">
+          <div className="flex items-center gap-1 p-1 bg-[#040810] border border-cyan-500/25 rounded-[10px] max-w-full overflow-x-auto shrink-0">
             <button
               type="button"
               onClick={() => {
                 soundFX.playClick();
                 setActiveTab('VESSEL');
               }}
-              className={`px-3 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`px-2.5 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'VESSEL'
-                  ? 'bg-[#161618] text-zinc-50 border border-[#242428]'
+                  ? 'bg-[#081322] text-cyan-100 border border-cyan-400/45'
                   : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
               }`}
             >
-              Vessel &amp; Status
+              Vessel
             </button>
             <button
               type="button"
@@ -333,9 +328,9 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                 soundFX.playClick();
                 setActiveTab('INVENTORY');
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'INVENTORY'
-                  ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                  ? 'bg-[#081322] text-amber-400 border border-cyan-400/45'
                   : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
               }`}
             >
@@ -351,14 +346,14 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                 soundFX.playClick();
                 setActiveTab('MILESTONES');
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-[7px] transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === 'MILESTONES'
-                  ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                  ? 'bg-[#081322] text-amber-400 border border-cyan-400/45'
                   : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
               }`}
             >
               <Trophy className="w-3.5 h-3.5" />
-              <span>Career Milestones</span>
+              <span>Milestones</span>
               <span className="font-mono tabular-nums text-zinc-400">
                 ({unlockedCount}/{TOTAL_MILESTONES})
               </span>
@@ -369,70 +364,11 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
         {/* Locked Tab Body with Internal Scroll Boxes */}
         {activeTab === 'VESSEL' ? (
           <div className="flex-1 min-h-0 flex flex-col overflow-y-auto p-4 gap-3">
-            {/* Top KPI Grid: Finances & Core Resources */}
-            <div className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
-                <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
-                  <Coins className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Total Credits</span>
-                </div>
-                <div className="text-xl font-mono font-bold text-amber-400 tabular-nums mt-1.5">
-                  {player.credits.toLocaleString()} cr
-                </div>
-                <div className="text-[11px] font-mono text-zinc-500 tabular-nums mt-0.5">
-                  Net Worth: {totalNetWorth.toLocaleString()} cr
-                </div>
-              </div>
-
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
-                <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Realized Profit</span>
-                </div>
-                <div
-                  className={`text-xl font-mono font-bold tabular-nums mt-1.5 ${
-                    player.netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                  }`}
-                >
-                  {player.netProfit >= 0 ? '+' : ''}
-                  {player.netProfit.toLocaleString()} cr
-                </div>
-                <div className="text-[11px] font-mono text-zinc-500 tabular-nums mt-0.5">
-                  {player.tradesCompleted} trades completed
-                </div>
-              </div>
-
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
-                <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
-                  <Fuel className="w-3.5 h-3.5 text-sky-400" />
-                  <span>Reactor Fuel (Gas)</span>
-                </div>
-                <div className="text-xl font-mono font-bold text-zinc-100 tabular-nums mt-1.5">
-                  {player.ship.fuel} / {shipStats.maxFuel}
-                </div>
-                <div className="text-[11px] font-mono text-zinc-500 tabular-nums mt-0.5">
-                  {fuelPct}% tank · ~{estMaxJumpRangeLy} ly range
-                </div>
-              </div>
-
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
-                <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
-                  <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Hull &amp; Shields</span>
-                </div>
-                <div className="text-xl font-mono font-bold text-zinc-100 tabular-nums mt-1.5">
-                  {player.ship.hull} / {shipStats.maxHull}
-                </div>
-                <div className="text-[11px] font-mono text-cyan-300 tabular-nums mt-0.5">
-                  {hullPct}% hull · {shipStats.maxShields} Shields
-                </div>
-              </div>
-            </div>
 
             {(mortgageBreakdown.active || centralDebt > 0 || syndicateDebt > 0 || transponderJumps > 0) && (
               <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 {mortgageBreakdown.active && (
-                  <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between font-mono tabular-nums">
+                  <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between font-mono tabular-nums">
                     <span className="font-sans text-zinc-400">
                       Mortgage ({mortgageBreakdown.minDailyPayment.toLocaleString()} cr/d)
                     </span>
@@ -442,7 +378,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   </div>
                 )}
                 {centralDebt > 0 && (
-                  <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between font-mono tabular-nums">
+                  <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between font-mono tabular-nums">
                     <span className="font-sans text-zinc-400">Central Bank Debt</span>
                     <span className="text-amber-300 font-semibold">
                       {centralDebt.toLocaleString()} cr
@@ -450,7 +386,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   </div>
                 )}
                 {syndicateDebt > 0 && (
-                  <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between font-mono tabular-nums">
+                  <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between font-mono tabular-nums">
                     <span className="font-sans text-zinc-400">Syndicate Tab (3.5%/d)</span>
                     <span className="text-rose-400 font-semibold">
                       {syndicateDebt.toLocaleString()} cr
@@ -458,7 +394,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   </div>
                 )}
                 {transponderJumps > 0 && (
-                  <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-between font-mono tabular-nums">
+                  <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex items-center justify-between font-mono tabular-nums">
                     <span className="font-sans text-zinc-400">Forged Transponder</span>
                     <span className="text-cyan-300 font-semibold">
                       {transponderJumps} jump{transponderJumps === 1 ? '' : 's'}
@@ -470,8 +406,8 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
 
             {/* Vessel Specs & Exploration Metrics */}
             <div className="shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-4">
-              <div className="lg:col-span-7 py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex flex-col sm:flex-row items-center gap-4">
-                <div className="w-24 h-24 rounded-[12px] bg-[#161618] border border-[#242428] shrink-0 overflow-hidden flex items-center justify-center">
+              <div className="lg:col-span-7 py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex flex-col sm:flex-row items-center gap-4">
+                <div className="w-24 h-24 rounded-[12px] bg-[#040810] border border-cyan-500/25 shrink-0 overflow-hidden flex items-center justify-center">
                   {shipStats.imagePath && (
                     <img
                       src={shipStats.imagePath}
@@ -495,7 +431,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-5 gap-2 text-xs font-mono tabular-nums pt-2 border-t border-[#242428]">
+                  <div className="grid grid-cols-5 gap-2 text-xs font-mono tabular-nums pt-2 border-t border-cyan-500/20">
                     <div>
                       <div className="text-zinc-500 font-sans">Shields</div>
                       <div className="text-cyan-300 font-semibold">
@@ -535,7 +471,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
               </div>
 
               {/* Installed Upgrades & Exploration */}
-              <div className="lg:col-span-5 py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] space-y-3">
+              <div className="lg:col-span-5 py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 space-y-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-zinc-200 inline-flex items-center gap-1.5">
                     <Wrench className="w-3.5 h-3.5 text-amber-400" />
@@ -564,16 +500,16 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   </div>
                 )}
 
-                <div className="pt-2 border-t border-[#242428] flex items-center justify-between text-xs font-mono tabular-nums">
+                <div className="pt-2 border-t border-cyan-500/20 flex items-center justify-between text-xs font-mono tabular-nums">
                   <span className="font-sans text-zinc-400">Passenger Berths</span>
                   <span className="text-zinc-100 font-semibold">
                     {passengersUsed} / {shipStats.passengerCapacity}
                   </span>
                 </div>
 
-                <div className="pt-2 border-t border-[#242428] flex items-center justify-between text-xs font-mono tabular-nums">
+                <div className="pt-2 border-t border-cyan-500/20 flex items-center justify-between text-xs font-mono tabular-nums">
                   <span className="font-sans text-zinc-400 inline-flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-zinc-400" />
+                    <Compass className="w-3.5 h-3.5 text-cyan-300" />
                     Systems Visited
                   </span>
                   <span className="text-zinc-100 font-semibold">
@@ -584,7 +520,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
             </div>
 
             {/* Hold & Rig Quick Summary (Full management on Inventory tab) */}
-            <div className="shrink-0 py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex flex-wrap items-center justify-between gap-3">
+            <div className="shrink-0 py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-5 text-xs font-mono tabular-nums">
                 <div>
                   <div className="font-sans text-zinc-400">Hold Capacity</div>
@@ -618,19 +554,279 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   soundFX.playClick();
                   setActiveTab('INVENTORY');
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#161618] border border-amber-400/50 text-amber-300 hover:bg-amber-400/15 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#040810] border border-amber-400/50 text-amber-300 hover:bg-amber-400/15 transition-colors cursor-pointer"
               >
                 <Package className="w-3.5 h-3.5" />
                 <span>Open Unified Inventory</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             </div>
+
+            {/* Active Charters & Contract Info (on First Tab) */}
+            <div className="shrink-0 rounded-[12px] bg-[#070E18] border border-cyan-500/25 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex flex-wrap items-center gap-2.5 font-mono tabular-nums">
+                  <span className="font-sans font-semibold text-zinc-200 inline-flex items-center gap-1.5">
+                    <ClipboardList className="w-3.5 h-3.5 text-amber-400" />
+                    <span>Active Charters</span>
+                  </span>
+                  <span className="text-amber-400 font-semibold">
+                    {activeContracts.length} / 4
+                  </span>
+                  <span className="text-zinc-700" aria-hidden="true">·</span>
+                  <span className="text-zinc-400 font-sans">
+                    Completed:{' '}
+                    <span className="font-mono text-emerald-400 font-semibold">
+                      {player.careerStats?.contractsCompleted ?? 0}
+                    </span>
+                  </span>
+                  <span className="text-zinc-700" aria-hidden="true">·</span>
+                  <span className="text-zinc-400 font-sans">
+                    Licenses:{' '}
+                    <span className={ownedLicenses.length > 0 ? 'text-zinc-100 font-medium' : 'text-amber-300'}>
+                      {ownedLicenses.length > 0
+                        ? ownedLicenses.map(formatLicenseName).join(', ')
+                        : 'None'}
+                    </span>
+                  </span>
+                </div>
+
+                {onOpenContracts && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundFX.playClick();
+                      onClose();
+                      onOpenContracts();
+                    }}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium rounded-lg bg-[#040810] border border-cyan-500/30 text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 transition-colors cursor-pointer"
+                  >
+                    <ClipboardList className="w-3 h-3 text-amber-400" />
+                    <span>Contracts Board</span>
+                  </button>
+                )}
+              </div>
+
+              {activeContracts.length === 0 ? (
+                <div className="py-4 px-3 rounded-[10px] bg-[#040810] border border-cyan-500/20 text-xs text-zinc-400 leading-relaxed">
+                  {ownedLicenses.length > 0
+                    ? 'No active contracts right now. Visit any Station Contracts Board to accept Freight, Passenger Transit, or Republic Bounty charters.'
+                    : 'No active contracts yet. Certify at the GTD Flight School to unlock Freight, Transit, and Bounty Hunter contracts.'}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {activeContracts.map((ctr) => {
+                    const destSys = galaxy.systems[ctr.destinationSystemId];
+                    const originSys = galaxy.systems[ctr.originSystemId];
+                    const isAtDest = currentSystem.id === ctr.destinationSystemId;
+                    const daysLeft = ctr.deadlineDay - galaxy.day;
+                    const isAutoLoad = ctr.loadMode === 'auto';
+                    const isBounty = Boolean(ctr.bountyKind);
+                    const isNeutralized = Boolean(ctr.targetNeutralized);
+                    const ownedQty = ctr.commodityId
+                      ? player.ship.cargo[ctr.commodityId]?.quantity ?? 0
+                      : 0;
+                    const hasCargo =
+                      isAutoLoad || !ctr.commodityId || ownedQty >= (ctr.quantity ?? 0);
+                    const canComplete = isBounty ? isNeutralized : isAtDest && hasCargo;
+                    const route = !isAtDest
+                      ? findShortestRoute(
+                          galaxy.systems,
+                          currentSystem.id,
+                          ctr.destinationSystemId,
+                          shipStats.effectiveJumpEfficiency
+                        )
+                      : null;
+
+                    return (
+                      <div
+                        key={`dropdown_ctr_${ctr.id}`}
+                        className="bg-[#040810] border border-cyan-500/25 rounded-[12px] py-3 px-4 space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="text-[11px] text-zinc-400 flex flex-wrap items-center gap-1.5">
+                              <span>{resolveContractLicense(ctr)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className={isBounty ? 'text-rose-400 font-medium' : ''}>
+                                {ctr.type}
+                              </span>
+                              {ctr.commodityId && (
+                                <>
+                                  <span aria-hidden="true">·</span>
+                                  <span
+                                    className={
+                                      isAutoLoad
+                                        ? 'text-cyan-400 font-medium'
+                                        : 'text-amber-300 font-medium'
+                                    }
+                                  >
+                                    {isAutoLoad ? 'Auto-Load' : 'Manual Source'}
+                                  </span>
+                                </>
+                              )}
+                              <span aria-hidden="true">·</span>
+                              <span>
+                                {originSys ? `${originSys.name} → ` : 'To '}
+                                <span className="text-zinc-200 font-medium">
+                                  {destSys?.name ?? 'Unknown'}
+                                </span>
+                              </span>
+                            </div>
+                            <div className="text-sm font-semibold text-zinc-100 mt-0.5 truncate">
+                              {ctr.title}
+                            </div>
+                          </div>
+
+                          <div className="text-right font-mono tabular-nums shrink-0">
+                            <div className="text-sm font-semibold text-amber-400">
+                              +{ctr.rewardCredits.toLocaleString()} cr
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono tabular-nums pt-2 border-t border-cyan-500/20">
+                          <span
+                            className={`inline-flex items-center gap-1 ${
+                              daysLeft <= 2 ? 'text-rose-400' : 'text-zinc-400'
+                            }`}
+                          >
+                            <Clock className="w-3.5 h-3.5" />
+                            {daysLeft}d left · Due {formatGameDate(ctr.deadlineDay)}
+                          </span>
+
+                          {ctr.commodityId && isAutoLoad && (
+                            <span className="text-cyan-400">
+                              Locked Freight: {ctr.quantity}t {COMMODITY_MAP[ctr.commodityId]?.name}
+                            </span>
+                          )}
+
+                          {ctr.commodityId && !isAutoLoad && (
+                            <span className={hasCargo ? 'text-emerald-400' : 'text-zinc-400'}>
+                              Source: {ownedQty}/{ctr.quantity}t{' '}
+                              {COMMODITY_MAP[ctr.commodityId]?.name}
+                            </span>
+                          )}
+
+                          {ctr.type === 'Taxi' && ctr.passengers && (
+                            <span className="inline-flex items-center gap-1 text-sky-400">
+                              <Users className="w-3.5 h-3.5" />
+                              {ctr.passengers} Passengers aboard
+                            </span>
+                          )}
+
+                          {isBounty && (
+                            <span
+                              className={`inline-flex items-center gap-1 font-semibold ${
+                                isNeutralized ? 'text-emerald-400' : 'text-rose-400'
+                              }`}
+                            >
+                              <Crosshair className="w-3.5 h-3.5" />
+                              {isNeutralized
+                                ? 'Neutralized'
+                                : ctr.bountyKind === 'blockade'
+                                ? 'Blockade Active'
+                                : 'Warrant Active'}
+                            </span>
+                          )}
+                        </div>
+
+                        {(isBounty && (isNeutralized || (isAtDest && onEngageBountyTarget))) ||
+                        (!isBounty && isAtDest && onCompleteContract) ||
+                        (!isAtDest && onPlotAndJump) ? (
+                          <div className="flex items-center gap-2 pt-0.5">
+                            {isBounty ? (
+                              isNeutralized && onCompleteContract ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onCompleteContract(ctr.id)}
+                                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500 text-zinc-950 hover:bg-emerald-400 transition-colors cursor-pointer"
+                                >
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  <span>Claim Republic Bounty (+{ctr.rewardCredits.toLocaleString()} cr)</span>
+                                </button>
+                              ) : isAtDest && onEngageBountyTarget ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    soundFX.playClick();
+                                    onEngageBountyTarget(ctr.id);
+                                  }}
+                                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-rose-500/20 border border-rose-400/70 text-rose-200 hover:bg-rose-500/30 transition-colors cursor-pointer"
+                                >
+                                  <ShieldAlert className="w-3.5 h-3.5 text-rose-400" />
+                                  <span>
+                                    {ctr.bountyKind === 'blockade'
+                                      ? 'Engage Pirate Blockade'
+                                      : `Intercept ${ctr.targetName ?? 'Target'}`}
+                                  </span>
+                                </button>
+                              ) : onPlotAndJump ? (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    soundFX.playClick();
+                                    onPlotAndJump(ctr.destinationSystemId);
+                                  }}
+                                  className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#070E18] border border-amber-400/45 text-amber-300 hover:bg-amber-400/15 hover:border-amber-400 transition-colors cursor-pointer"
+                                >
+                                  <Navigation className="w-3.5 h-3.5 text-amber-400" />
+                                  <span>
+                                    Plot Course &amp; Jump to {destSys?.name ?? 'Target Sector'}
+                                    {route?.reachable
+                                      ? ` (${route.totalFuel}u · ${route.totalDays}d)`
+                                      : ''}
+                                  </span>
+                                </button>
+                              ) : null
+                            ) : isAtDest && onCompleteContract ? (
+                              <button
+                                type="button"
+                                disabled={!canComplete}
+                                onClick={() => onCompleteContract(ctr.id)}
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-500 text-zinc-950 hover:bg-emerald-400 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span>
+                                  {hasCargo
+                                    ? isAutoLoad
+                                      ? 'Unload & Collect Payout'
+                                      : 'Deliver & Collect Payout'
+                                    : 'Missing Required Cargo'}
+                                </span>
+                              </button>
+                            ) : onPlotAndJump ? (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  soundFX.playClick();
+                                  onPlotAndJump(ctr.destinationSystemId);
+                                }}
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#070E18] border border-amber-400/45 text-amber-300 hover:bg-amber-400/15 hover:border-amber-400 transition-colors cursor-pointer"
+                              >
+                                <Navigation className="w-3.5 h-3.5 text-amber-400" />
+                                <span>
+                                  Plot Course &amp; Jump to {destSys?.name ?? 'Destination'}
+                                  {route?.reachable
+                                    ? ` (${route.totalFuel}u · ${route.totalDays}d)`
+                                    : ''}
+                                </span>
+                              </button>
+                            ) : null}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         ) : activeTab === 'INVENTORY' ? (
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-4 gap-3">
             {/* Inventory Telemetry Strip */}
             <div className="shrink-0 grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25">
                 <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
                   <Package className="w-3.5 h-3.5 text-amber-400" />
                   <span>Cargo Hold Capacity</span>
@@ -644,7 +840,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                 </div>
               </div>
 
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25">
                 <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
                   <Coins className="w-3.5 h-3.5 text-emerald-400" />
                   <span>Local Hold Valuation</span>
@@ -658,7 +854,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                 </div>
               </div>
 
-              <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
+              <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25">
                 <div className="text-xs text-zinc-400 inline-flex items-center gap-1.5">
                   <Pickaxe className="w-3.5 h-3.5 text-cyan-400" />
                   <span>Gear &amp; Mining Rig</span>
@@ -675,7 +871,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
             </div>
 
             {/* Scoped Filter & Search Bar */}
-            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 bg-[#0E0E10] border border-[#242428] rounded-[12px] py-2.5 px-3.5">
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2.5 bg-[#070E18] border border-cyan-500/25 rounded-[12px] py-2.5 px-3.5">
               <div className="flex items-center gap-1 flex-wrap">
                 {(
                   [
@@ -694,7 +890,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                     }}
                     className={`px-3 py-1 text-xs font-medium rounded-[8px] transition-colors whitespace-nowrap cursor-pointer ${
                       invScope === scope.id
-                        ? 'bg-[#161618] text-amber-400 border border-[#242428]'
+                        ? 'bg-[#081322] text-amber-400 border border-cyan-400/45'
                         : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
                     }`}
                   >
@@ -704,19 +900,19 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
               </div>
 
               <div className="relative flex-1 min-w-[180px] max-w-xs">
-                <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-cyan-300/60 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   value={invSearch}
                   onChange={(e) => setInvSearch(e.target.value)}
                   placeholder="Filter cargo, mined ores, or gear..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#161618] border border-[#242428] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#040810] border border-cyan-500/25 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
                 />
               </div>
             </div>
 
             {/* Unified Scrollable Inventory Table & Gear List */}
-            <div className="flex-1 min-h-0 rounded-[12px] bg-[#0E0E10] border border-[#242428] overflow-y-auto divide-y divide-[#242428]">
+            <div className="flex-1 min-h-0 rounded-[12px] bg-[#070E18] border border-cyan-500/25 overflow-y-auto divide-y divide-cyan-500/20">
               {filteredCharters.map((ctr) => {
                 const commName =
                   (ctr.commodityId && COMMODITY_MAP[ctr.commodityId]?.name) ||
@@ -730,7 +926,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                     className="py-[14px] px-4 bg-amber-400/5 flex flex-wrap items-center justify-between gap-3 text-xs"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-[#161618] border border-amber-400/40 flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-[#040810] border border-amber-400/40 flex items-center justify-center shrink-0">
                         <Package className="w-4 h-4 text-amber-400" />
                       </div>
                       <div className="min-w-0">
@@ -759,14 +955,14 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                 return (
                   <div
                     key={`inv_item_${item.commodityId}`}
-                    className="py-[14px] px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-[#161618]/50 transition-colors"
+                    className="py-[14px] px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs hover:bg-[#081322]/60 transition-colors"
                   >
                     <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                       <div
-                        className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden bg-[#161618] ${
+                        className={`w-9 h-9 rounded-lg border flex items-center justify-center shrink-0 overflow-hidden bg-[#040810] ${
                           item.isMineable
                             ? 'border-cyan-500/40 text-cyan-300'
-                            : 'border-[#242428] text-zinc-300'
+                            : 'border-cyan-500/25 text-zinc-300'
                         }`}
                       >
                         {showImg ? (
@@ -795,7 +991,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                             className={`text-[10px] font-medium px-1.5 py-0.5 rounded border ${
                               item.isMineable
                                 ? 'bg-cyan-500/10 border-cyan-500/35 text-cyan-300'
-                                : 'bg-[#161618] border-[#242428] text-zinc-400'
+                                : 'bg-[#040810] border-cyan-500/25 text-zinc-400'
                             }`}
                           >
                             {item.isMineable ? 'Mined Resource' : item.category}
@@ -852,7 +1048,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                             type="button"
                             onClick={() => onJettisonCargo(item.commodityId, 1)}
                             title="Jettison 1t to free hold space"
-                            className="px-2 py-1 text-[11px] rounded bg-[#161618] border border-[#242428] text-zinc-300 hover:text-rose-300 hover:border-rose-500/40 transition-colors cursor-pointer"
+                            className="px-2 py-1 text-[11px] rounded bg-[#040810] border border-cyan-500/25 text-zinc-300 hover:text-rose-300 hover:border-rose-500/40 transition-colors cursor-pointer"
                           >
                             -1t
                           </button>
@@ -861,7 +1057,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                           type="button"
                           onClick={() => onJettisonCargo(item.commodityId)}
                           title="Jettison entire stack"
-                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded bg-[#161618] border border-[#242428] text-zinc-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 text-[11px] rounded bg-[#040810] border border-cyan-500/25 text-zinc-400 hover:text-rose-400 hover:border-rose-500/40 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3 h-3" />
                           <span>Jettison</span>
@@ -882,7 +1078,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                     className="py-[14px] px-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
                     <div className="flex items-start sm:items-center gap-3 min-w-0">
-                      <div className="w-9 h-9 rounded-lg bg-[#161618] border border-[#242428] flex items-center justify-center shrink-0">
+                      <div className="w-9 h-9 rounded-lg bg-[#040810] border border-cyan-500/25 flex items-center justify-center shrink-0">
                         <UpgradeIcon category={gear.category} />
                       </div>
                       <div className="min-w-0 space-y-0.5">
@@ -890,7 +1086,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                           <span className="font-semibold text-zinc-100 text-sm">
                             {gear.name}
                           </span>
-                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#161618] border border-[#242428] text-amber-300">
+                          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-[#040810] border border-cyan-500/25 text-amber-300">
                             {getUpgradeCategoryLabel(gear.category)} · Slot {gear.slotIndex}
                           </span>
                         </div>
@@ -906,7 +1102,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                           isStealth
                             ? stealthEngaged
                               ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                              : 'bg-[#161618] border-[#242428] text-zinc-400'
+                              : 'bg-[#040810] border-cyan-500/25 text-zinc-400'
                             : 'bg-emerald-500/10 border-emerald-500/35 text-emerald-300'
                         }`}
                       >
@@ -937,7 +1133,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                           onClose();
                           onOpenShipyard();
                         }}
-                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#161618] border border-[#242428] text-amber-300 hover:border-amber-400/60 transition-colors cursor-pointer"
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#040810] border border-cyan-500/30 text-amber-300 hover:border-amber-400/60 transition-colors cursor-pointer"
                       >
                         <Anchor className="w-3 h-3" />
                         <span>Shipyard</span>
@@ -964,7 +1160,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
         ) : (
           <div className="flex-1 min-h-0 flex flex-col overflow-hidden p-4 gap-3">
             {/* Milestone Overview & Captain Title Selector */}
-            <div className="shrink-0 py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] space-y-4">
+            <div className="shrink-0 py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <div className="text-xs text-zinc-400">
@@ -988,7 +1184,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                       {Math.round((unlockedCount / Math.max(1, TOTAL_MILESTONES)) * 100)}%
                     </span>
                   </div>
-                  <div className="h-2 w-full rounded-full bg-[#0E0E10] border border-[#242428] overflow-hidden">
+                  <div className="h-2 w-full rounded-full bg-[#040810] border border-cyan-500/25 overflow-hidden">
                     <div
                       className="h-full bg-amber-400 transition-[width] duration-300"
                       style={{
@@ -1002,7 +1198,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
               </div>
 
               {/* Unlocked Titles Switcher */}
-              <div className="pt-3 border-t border-[#242428] space-y-2">
+              <div className="pt-3 border-t border-cyan-500/20 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-zinc-300">
                     Unlocked Captain Titles ({unlockedTitles.length - 1}/{TOTAL_MILESTONES + 1} earned)
@@ -1023,10 +1219,10 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                           onSelectTitle(t.id);
                         }}
                         title={t.source}
-                        className={`px-2.5 py-1 text-xs rounded-lg border transition-colors ${
+                        className={`px-2.5 py-1 text-xs rounded-lg border transition-colors cursor-pointer ${
                           isEquipped
                             ? 'bg-amber-400 text-zinc-950 border-amber-300 font-semibold'
-                            : 'bg-[#161618] border-[#242428] text-zinc-300 hover:border-amber-400/50 hover:text-zinc-100'
+                            : 'bg-[#040810] border-cyan-500/25 text-zinc-300 hover:border-amber-400/50 hover:text-zinc-100'
                         }`}
                       >
                         {t.label}
@@ -1036,7 +1232,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   {unlockedCount < TOTAL_MILESTONES && (
                       <span
                       title="Unlock all 12 Career Milestones to earn Frontier Legend"
-                      className="px-2.5 py-1 text-xs rounded-lg border border-[#242428] bg-[#161618] text-zinc-500"
+                      className="px-2.5 py-1 text-xs rounded-lg border border-cyan-500/20 bg-[#040810] text-zinc-500"
                     >
                       {LEGEND_TITLE_LABEL} (12/12)
                     </span>
@@ -1067,10 +1263,10 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                       return (
                         <div
                           key={def.id}
-                          className={`py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border flex flex-col justify-between gap-2.5 ${
+                          className={`py-[14px] px-4 rounded-[12px] bg-[#070E18] border flex flex-col justify-between gap-2.5 ${
                             progress.unlocked
                               ? 'border-amber-400'
-                              : 'border-[#242428]'
+                              : 'border-cyan-500/25'
                           }`}
                         >
                           <div className="space-y-2">
@@ -1092,7 +1288,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
 
                           <div className="space-y-2 pt-1">
                             {/* Connected Captain Title Badge & Equip Action */}
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#242428]">
+                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-cyan-500/20">
                               <span className="text-[11px] text-zinc-400 truncate">
                                 Title:{' '}
                                 <span
@@ -1114,10 +1310,10 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                                     soundFX.playClick();
                                     onSelectTitle(def.id);
                                   }}
-                                  className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors shrink-0 ${
+                                  className={`px-2 py-0.5 text-[11px] font-medium rounded border transition-colors shrink-0 cursor-pointer ${
                                     isTitleEquipped
                                       ? 'bg-amber-400/20 border-amber-400/60 text-amber-300 cursor-default'
-                                      : 'bg-[#161618] border-[#242428] text-zinc-200 hover:border-amber-400/60 hover:text-amber-200'
+                                      : 'bg-[#040810] border-cyan-500/25 text-zinc-200 hover:border-amber-400/60 hover:text-amber-200'
                                   }`}
                                 >
                                   {isTitleEquipped ? 'Equipped' : 'Equip'}
@@ -1142,7 +1338,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                                 </span>
                               </div>
 
-                              <div className="h-1.5 w-full rounded-full bg-[#0E0E10] overflow-hidden">
+                              <div className="h-1.5 w-full rounded-full bg-[#040810] overflow-hidden">
                                 <div
                                   className={`h-full transition-[width,background-color] duration-300 ${
                                     progress.unlocked ? 'bg-emerald-400' : 'bg-amber-400/80'
@@ -1170,7 +1366,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
         )}
 
         {/* Footer */}
-        <div className="px-4 sm:px-5 py-2.5 bg-[#161618] border-t border-[#242428] flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+        <div className="px-4 sm:px-5 py-2.5 bg-[#070E18] border-t border-cyan-500/25 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
           <div className="flex flex-wrap items-center gap-2">
             {activeTab === 'INVENTORY' && onOpenMarket && (
               <button
@@ -1180,7 +1376,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   onClose();
                   onOpenMarket();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-200 hover:border-emerald-400/50 hover:text-emerald-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#040810] border border-cyan-500/30 text-zinc-200 hover:border-emerald-400/50 hover:text-emerald-300 hover:bg-[#081322] transition-colors cursor-pointer"
               >
                 <Store className="w-3.5 h-3.5 text-emerald-400" />
                 <span>Market</span>
@@ -1194,10 +1390,24 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   onClose();
                   onOpenManufacturing();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#040810] border border-cyan-500/30 text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 hover:bg-[#081322] transition-colors cursor-pointer"
               >
                 <Factory className="w-3.5 h-3.5 text-amber-400" />
                 <span>Manufacturing Bay</span>
+              </button>
+            )}
+            {activeTab === 'VESSEL' && onOpenContracts && (
+              <button
+                type="button"
+                onClick={() => {
+                  soundFX.playClick();
+                  onClose();
+                  onOpenContracts();
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#040810] border border-cyan-500/30 text-zinc-200 hover:border-amber-400/50 hover:text-amber-300 hover:bg-[#081322] transition-colors cursor-pointer"
+              >
+                <ClipboardList className="w-3.5 h-3.5 text-amber-400" />
+                <span>Contracts Board</span>
               </button>
             )}
             {activeTab === 'INVENTORY' && onOpenShipyard && currentSystem.hasShipyard && (
@@ -1208,9 +1418,9 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
                   onClose();
                   onOpenShipyard();
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-200 hover:border-sky-400/50 hover:text-sky-300 transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#040810] border border-cyan-500/30 text-zinc-200 hover:border-cyan-400/50 hover:text-cyan-300 hover:bg-[#081322] transition-colors cursor-pointer"
               >
-                <Anchor className="w-3.5 h-3.5 text-sky-400" />
+                <Anchor className="w-3.5 h-3.5 text-cyan-400" />
                 <span>Shipyard</span>
               </button>
             )}
@@ -1222,7 +1432,7 @@ export const PlayerInfoModal: React.FC<PlayerInfoModalProps> = ({
               soundFX.playClick();
               onClose();
             }}
-            className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:border-zinc-500 transition-colors cursor-pointer"
+            className="px-4 py-2 text-xs font-semibold rounded-lg bg-[#040810] border border-cyan-500/30 text-cyan-100 hover:bg-[#081322] hover:border-cyan-400/55 transition-colors cursor-pointer"
           >
             Close
           </button>

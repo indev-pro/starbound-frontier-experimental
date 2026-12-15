@@ -183,9 +183,9 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
             : 'flex-1 overflow-y-auto bg-transparent p-4 lg:p-6 flex items-center justify-center'
         }
       >
-        <div className="max-w-lg w-full bg-[#0E0E10] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-4">
+        <div className="max-w-lg w-full bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-4 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
           <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-[12px] bg-[#161618] border border-[#242428] text-amber-400">
+            <div className="p-2.5 rounded-[12px] bg-[#070E18] border border-cyan-500/25 text-amber-400">
               <Lock className="w-5 h-5" />
             </div>
             <div>
@@ -207,7 +207,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
             extended multi-hop remote market scanning.
           </p>
 
-          <div className="pt-2 flex items-center justify-between gap-3 border-t border-[#242428]">
+          <div className="pt-2 flex items-center justify-between gap-3 border-t border-cyan-500/20">
             <span className="text-xs font-mono text-zinc-500 tabular-nums">
               {scannedCount} / {galaxy.systemOrder.length} systems charted
             </span>
@@ -244,7 +244,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
         }
       >
         {/* Header & Mode Switch */}
-        <div className="shrink-0 border-b border-[#242428] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="shrink-0 border-b border-cyan-500/25 pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
             <div className="text-xs text-zinc-400">
               Origin: {galaxy.systems[player.currentSystemId]?.name} · {scannedCount} /{' '}
@@ -259,7 +259,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1 p-1 bg-[#161618] border border-[#242428] rounded-lg">
+            <div className="flex items-center gap-1 p-1 bg-[#040810] border border-cyan-500/30 rounded-lg">
               <button
                 type="button"
                 onClick={() => {
@@ -268,8 +268,8 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                 }}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   activeMode === 'routes'
-                    ? 'bg-[#0E0E10] text-amber-300 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[#081322] text-amber-300 border border-cyan-400/45'
+                    : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                 }`}
               >
                 Route Profit Calculator
@@ -282,8 +282,8 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                 }}
                 className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                   activeMode === 'arbitrage'
-                    ? 'bg-[#0E0E10] text-amber-300 border border-[#242428]'
-                    : 'text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[#081322] text-amber-300 border border-cyan-400/45'
+                    : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                 }`}
               >
                 Arbitrage Spreads
@@ -293,7 +293,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
         </div>
 
         {/* Filter & Control Bar */}
-        <div className="shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#161618] border border-[#242428] rounded-[12px] py-[12px] px-4">
+        <div className="shrink-0 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[12px] px-4 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
           <div className="flex flex-wrap items-center gap-2 flex-1">
             <div className="relative min-w-[180px] max-w-xs">
               <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -302,7 +302,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search goods or systems..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-amber-400"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-[#070E18] border border-cyan-500/25 rounded-lg text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-400"
               />
             </div>
 
@@ -317,8 +317,8 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                   }}
                   className={`px-2 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 ${
                     classFilter === cls
-                      ? 'bg-[#0E0E10] border border-[#242428] text-zinc-100'
-                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                      ? 'bg-[#081322] border border-cyan-400/45 text-cyan-100'
+                      : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                   }`}
                 >
                   {cls}
@@ -328,7 +328,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
           </div>
 
           {activeMode === 'routes' && (
-            <div className="flex flex-wrap items-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-[#242428]">
+            <div className="flex flex-wrap items-center gap-3 pt-2 lg:pt-0 border-t lg:border-t-0 border-cyan-500/20">
               {/* Custom Cargo Simulation Input */}
               <div className="flex items-center gap-1.5 text-xs text-zinc-400">
                 <span className="shrink-0">Tons:</span>
@@ -343,7 +343,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                     activeShipStats.cargoCapacity
                   }t`}
                   aria-label="Simulate cargo tonnage"
-                  className="w-16 bg-[#0E0E10] border border-[#242428] text-zinc-100 placeholder:text-zinc-500 text-xs font-mono tabular-nums rounded px-2 py-1 focus:outline-none focus:border-amber-400"
+                  className="w-16 bg-[#070E18] border border-cyan-500/25 text-zinc-100 placeholder:text-zinc-500 text-xs font-mono tabular-nums rounded px-2 py-1 focus:outline-none focus:border-cyan-400"
                 />
               </div>
 
@@ -356,7 +356,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                     soundFX.playClick();
                     setMaxJumpsFilter(Number(e.target.value));
                   }}
-                  className="bg-[#0E0E10] border border-[#242428] text-zinc-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-amber-400"
+                  className="bg-[#070E18] border border-cyan-500/25 text-zinc-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-cyan-400"
                 >
                   <option value={0}>Any Jumps</option>
                   <option value={1}>1 Jump</option>
@@ -374,11 +374,11 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                     soundFX.playClick();
                     setSecurityFilter(e.target.value as SecurityLevel | 'All');
                   }}
-                  className="bg-[#0E0E10] border border-[#242428] text-zinc-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-amber-400"
+                  className="bg-[#070E18] border border-cyan-500/25 text-zinc-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-cyan-400"
                 >
                   <option value="All">All Starports</option>
                   <option value="High Security">High Security Only</option>
-                  <option value="Contested">Contested Sectors</option>
+                  <option value="Contested">Frontier Space</option>
                   <option value="Lawless">Lawless Ports</option>
                 </select>
               </div>
@@ -392,7 +392,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                     soundFX.playClick();
                     setRouteSort(e.target.value as RouteSortOption);
                   }}
-                  className="bg-[#0E0E10] border border-[#242428] text-zinc-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-amber-400"
+                  className="bg-[#070E18] border border-cyan-500/25 text-zinc-200 text-xs rounded px-2 py-1 focus:outline-none focus:border-cyan-400"
                 >
                   <option value="netProfit">Highest Net Profit</option>
                   <option value="profitPerDay">Profit / Travel Day</option>
@@ -406,10 +406,10 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
 
         {/* Content View: Route Profit Calculator */}
         {activeMode === 'routes' && (
-          <div className="flex-1 min-h-0 bg-[#0E0E10] border border-[#242428] rounded-[12px] overflow-hidden flex flex-col">
+          <div className="flex-1 min-h-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] overflow-hidden flex flex-col shadow-[0_0_24px_rgba(6,182,212,0.08)]">
             <div className="flex-1 min-h-0 overflow-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 bg-[#0E0E10] z-10 shadow-[0_1px_0_0_#242428]">
+                <thead className="sticky top-0 bg-[#070E18] z-10 shadow-[0_1px_0_0_rgba(6,182,212,0.22)]">
                   <tr className="text-[11px] font-medium text-zinc-400">
                     <th className="py-3 px-4">Trade Run & Commodity</th>
                     <th className="py-3 px-3">Destination</th>
@@ -420,11 +420,11 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                     <th className="py-3 px-4 text-right">Course</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#242428] text-xs">
+                <tbody className="divide-y divide-cyan-500/20 text-xs">
                   {calculatedRoutes.map((route, idx) => (
                     <tr
                       key={`${route.commodityId}_${route.sellSystemId}_${idx}`}
-                      className="hover:bg-[#161618] transition-colors"
+                      className="hover:bg-[#081322] transition-colors"
                     >
                       {/* Commodity */}
                       <td className="py-3.5 px-4">
@@ -442,8 +442,21 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
 
                       {/* Destination & Security */}
                       <td className="py-3.5 px-3">
-                        <div className="text-zinc-100 font-medium">
-                          {route.sellSystemName}
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-zinc-100 font-medium">
+                            {route.sellSystemName}
+                          </span>
+                          <span
+                            className={`px-1 py-0.2 rounded text-[9px] font-mono font-semibold ${
+                              route.destinationAdmin === 'Core Republic'
+                                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-400/40'
+                                : 'bg-amber-500/20 text-amber-300 border border-amber-400/40'
+                            }`}
+                          >
+                            {route.destinationAdmin === 'Core Republic'
+                              ? 'Republic Space'
+                              : 'Frontier Space'}
+                          </span>
                         </div>
                         <div className="text-[11px] flex items-center gap-1.5 mt-0.5">
                           {route.destinationSecurity === 'High Security' ? (
@@ -454,7 +467,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                           ) : route.destinationSecurity === 'Contested' ? (
                             <span className="text-amber-400 flex items-center gap-1">
                               <ShieldAlert className="w-3 h-3" />
-                              <span>Contested</span>
+                              <span>Frontier Space</span>
                             </span>
                           ) : (
                             <span className="text-rose-400 flex items-center gap-1">
@@ -490,13 +503,20 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                         </div>
                       </td>
 
-                      {/* Gross Margin */}
+                      {/* Gross Margin & Taxes */}
                       <td className="py-3.5 px-3 text-right">
                         <div className="font-mono tabular-nums text-zinc-300">
                           +{route.totalGrossProfit.toLocaleString()} cr
                         </div>
-                        <div className="text-[11px] font-mono tabular-nums text-zinc-500 mt-0.5">
-                          +{route.unitProfit.toLocaleString()} cr/t
+                        <div className="text-[11px] font-mono tabular-nums mt-0.5">
+                          {(route.salesTaxCredits ?? 0) > 0 ? (
+                            <span className="text-amber-400/90">
+                              -{(route.salesTaxCredits ?? 0).toLocaleString()} cr tax (
+                              {Math.round((route.salesTaxRate ?? 0) * 100)}%)
+                            </span>
+                          ) : (
+                            <span className="text-emerald-400/80">0% tax-free</span>
+                          )}
                         </div>
                       </td>
 
@@ -543,10 +563,10 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
 
         {/* Content View: Classical Arbitrage Spreads */}
         {activeMode === 'arbitrage' && (
-          <div className="flex-1 min-h-0 bg-[#0E0E10] border border-[#242428] rounded-[12px] overflow-hidden flex flex-col">
+          <div className="flex-1 min-h-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] overflow-hidden flex flex-col shadow-[0_0_24px_rgba(6,182,212,0.08)]">
             <div className="flex-1 min-h-0 overflow-auto">
               <table className="w-full text-left border-collapse">
-                <thead className="sticky top-0 bg-[#0E0E10] z-10 shadow-[0_1px_0_0_#242428]">
+                <thead className="sticky top-0 bg-[#070E18] z-10 shadow-[0_1px_0_0_rgba(6,182,212,0.22)]">
                   <tr className="text-[11px] font-medium text-zinc-400">
                     <th className="py-3 px-4">Commodity</th>
                     <th className="py-3 px-3 text-right">Local Buy</th>
@@ -557,11 +577,11 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                     <th className="py-3 px-4 text-right">Route</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#242428] text-xs">
+                <tbody className="divide-y divide-cyan-500/20 text-xs">
                   {arbitrageRows.map((row) => (
                     <tr
                       key={row.commodityId}
-                      className="hover:bg-[#161618] transition-colors"
+                      className="hover:bg-[#081322] transition-colors"
                     >
                       <td className="py-3 px-4">
                         <div className="font-semibold text-zinc-100">
@@ -598,7 +618,7 @@ export const TradeLedgerPanel: React.FC<TradeLedgerPanelProps> = ({
                             soundFX.playClick();
                             onPlotSystem(row.bestSellSystemId);
                           }}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#161618] border border-[#242428] text-zinc-200 hover:bg-[#0E0E10] hover:border-[#242428] transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[#070E18] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 transition-colors"
                         >
                           <Navigation className="w-3.5 h-3.5 text-amber-400" />
                           <span>Plot Course</span>

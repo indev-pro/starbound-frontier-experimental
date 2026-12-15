@@ -15,8 +15,10 @@ import {
   getPlayerMortgageBreakdown,
   getTotalCentralBankObligation,
 } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import { PlayerState, StarSystem } from '../types/game';
 import { soundFX } from '../utils/sound';
+import { RepublicFlag } from './RepublicFlag';
 
 interface BankPanelProps {
   system: StarSystem;
@@ -133,31 +135,34 @@ export const BankPanel: React.FC<BankPanelProps> = ({
   };
 
   return (
-    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#161618] p-4 lg:p-6">
+    <div className="flex-1 min-h-0 flex flex-col overflow-hidden bg-[#03070E] p-4 lg:p-6">
       <div className="max-w-[1280px] w-full mx-auto flex-1 min-h-0 flex flex-col gap-4">
         {/* Header */}
-        <div className="shrink-0 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-[#242428] pb-3.5">
-          <div>
-            <div className="text-xs text-zinc-400 flex items-center gap-2">
-              <span>{system.name} Financial District</span>
-              <span aria-hidden="true">·</span>
-              <span>{system.security}</span>
-              <span aria-hidden="true">·</span>
-              <span>Central Bank Branch</span>
+        <div className="shrink-0 flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-cyan-500/25 pb-3.5">
+          <div className="flex items-center gap-3.5">
+            <RepublicFlag size="md" />
+            <div>
+              <div className="text-xs text-zinc-400 flex items-center gap-2">
+                <span>{system.name} Financial District</span>
+                <span aria-hidden="true">·</span>
+                <span>{formatSecurityLabel(system.security)}</span>
+                <span aria-hidden="true">·</span>
+                <span>Republic Central Bank Branch</span>
+              </div>
+              <h1
+                className="text-2xl font-bold text-zinc-50 mt-1"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                Savings &amp; Loans
+              </h1>
             </div>
-            <h1
-              className="text-2xl font-bold text-zinc-50 mt-1"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              Savings &amp; Loans
-            </h1>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 text-xs font-mono tabular-nums text-zinc-400">
             {syndicateDebt > 0 && (
               <span
                 title="Active unregulated underworld credit accruing 3.5%/day vigorish — settle via Off-Grid / Black Market brokers."
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[12px] bg-[#0E0E10] border border-[#242428] text-rose-300"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[12px] bg-[#070E18] border border-cyan-500/25 text-rose-300"
               >
                 <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
                 <span>Syndicate Tab: {syndicateDebt.toLocaleString()} cr</span>
@@ -173,7 +178,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
         </div>
 
         {/* 4-Column Account KPI Strip */}
-        <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 bg-[#0E0E10] border border-[#242428] rounded-[12px] divide-y lg:divide-y-0 lg:divide-x divide-[#242428]">
+        <div className="shrink-0 grid grid-cols-2 lg:grid-cols-4 bg-[#040810] border border-cyan-500/30 rounded-[12px] divide-y lg:divide-y-0 lg:divide-x divide-cyan-500/20 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
           <div className="py-[14px] px-4">
             <div className="text-xs text-zinc-400 flex items-center gap-1.5">
               <Coins className="w-3.5 h-3.5 text-amber-400" />
@@ -233,7 +238,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
 
         <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[minmax(0,1fr)] gap-5">
           {/* Left: Savings Vault (Deposits, Interest, Withdrawals) */}
-          <div className="lg:col-span-6 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-4 overflow-y-auto">
+          <div className="lg:col-span-6 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-4 overflow-y-auto shadow-[0_0_24px_rgba(6,182,212,0.08)]">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
@@ -245,7 +250,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-1 p-1 bg-[#0E0E10] border border-[#242428] rounded-[12px] shrink-0 self-start">
+              <div className="grid grid-cols-2 gap-1 p-1 bg-[#070E18] border border-cyan-500/25 rounded-[12px] shrink-0 self-start">
                 <button
                   type="button"
                   onClick={() => {
@@ -257,8 +262,8 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors whitespace-nowrap ${
                     vaultMode === 'deposit'
-                      ? 'bg-[#161618] text-emerald-300 border border-[#242428]'
-                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                      ? 'bg-[#081322] text-emerald-300 border border-cyan-400/45'
+                      : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                   }`}
                 >
                   Deposit
@@ -272,8 +277,8 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                   }}
                   className={`px-3 py-1.5 text-xs font-semibold rounded-[8px] transition-colors whitespace-nowrap ${
                     vaultMode === 'withdraw'
-                      ? 'bg-[#161618] text-amber-300 border border-[#242428]'
-                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                      ? 'bg-[#081322] text-amber-300 border border-cyan-400/45'
+                      : 'text-zinc-400 hover:text-cyan-100 border border-transparent'
                   }`}
                 >
                   Withdraw
@@ -281,7 +286,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
               </div>
             </div>
 
-            <form onSubmit={handleVaultSubmit} className="space-y-3 pt-2 border-t border-[#242428]">
+            <form onSubmit={handleVaultSubmit} className="space-y-3 pt-2 border-t border-cyan-500/20">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor="vault-amount" className="text-zinc-300 font-medium">
                   {vaultMode === 'deposit' ? 'Deposit Amount' : 'Withdrawal Amount'}
@@ -299,13 +304,13 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                   max={maxVaultAmount}
                   value={amountInput}
                   onChange={(e) => setAmountInput(e.target.value)}
-                  className="flex-1 px-3 py-2 text-sm font-mono tabular-nums bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 focus:outline-none focus:border-amber-400"
+                  className="flex-1 px-3 py-2 text-sm font-mono tabular-nums bg-[#070E18] border border-cyan-500/25 rounded-lg text-zinc-100 focus:outline-none focus:border-cyan-400"
                   placeholder="0"
                 />
                 <button
                   type="submit"
                   disabled={clampedAmount <= 0}
-                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed ${
+                  className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:border disabled:border-cyan-500/20 disabled:cursor-not-allowed ${
                     vaultMode === 'deposit'
                       ? 'bg-emerald-400 text-zinc-950 hover:bg-emerald-300'
                       : 'bg-amber-400 text-zinc-950 hover:bg-amber-300'
@@ -336,7 +341,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                     type="button"
                     disabled={maxVaultAmount <= 0}
                     onClick={() => applyPreset(preset.val)}
-                    className="py-1.5 text-[11px] font-mono tabular-nums rounded-md bg-[#0E0E10] border border-[#242428] text-zinc-300 hover:border-[#242428] hover:bg-[#161618] hover:text-zinc-100 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                    className="py-1.5 text-[11px] font-mono tabular-nums rounded-md bg-[#070E18] border border-cyan-500/25 text-zinc-300 hover:border-cyan-400/55 hover:bg-cyan-950/40 hover:text-cyan-100 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                   >
                     {preset.label}
                   </button>
@@ -345,7 +350,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
             </form>
 
             {/* Interest Forecast */}
-            <div className="pt-3 border-t border-[#242428] space-y-2.5">
+            <div className="pt-3 border-t border-cyan-500/20 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-zinc-300 font-medium">
                   Compound Interest Forecast
@@ -356,19 +361,19 @@ export const BankPanel: React.FC<BankPanelProps> = ({
               </div>
 
               <div className="grid grid-cols-3 gap-2.5 text-xs font-mono tabular-nums">
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25">
                   <div className="text-[11px] text-zinc-500 font-sans">1 Day Jump</div>
                   <div className="text-emerald-400 font-semibold mt-0.5">
                     +{yield1d.toLocaleString()} cr
                   </div>
                 </div>
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25">
                   <div className="text-[11px] text-zinc-500 font-sans">7 Days</div>
                   <div className="text-emerald-400 font-semibold mt-0.5">
                     +{yield7d.toLocaleString()} cr
                   </div>
                 </div>
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428]">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25">
                   <div className="text-[11px] text-zinc-500 font-sans">30 Days</div>
                   <div className="text-emerald-400 font-semibold mt-0.5">
                     +{yield30d.toLocaleString()} cr
@@ -388,7 +393,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
           <div className="lg:col-span-6 flex flex-col min-h-0 gap-4 overflow-y-auto pr-1">
             {/* Republic Charter Mortgage Card */}
             {mortgageBreakdown.active && (
-              <div className="shrink-0 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+              <div className="shrink-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
@@ -407,7 +412,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 py-2.5 px-3 rounded-[10px] bg-[#0E0E10] border border-[#242428] text-xs font-mono tabular-nums">
+                <div className="grid grid-cols-3 gap-2 py-2.5 px-3 rounded-[10px] bg-[#070E18] border border-cyan-500/25 text-xs font-mono tabular-nums">
                   <div>
                     <div className="font-sans text-[11px] text-zinc-500">Tomorrow Interest</div>
                     <div className="text-rose-400 font-semibold mt-0.5">
@@ -454,13 +459,13 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                       max={maxMortgagePay}
                       value={mortgagePayInput}
                       onChange={(e) => setMortgagePayInput(e.target.value)}
-                      className="flex-1 px-3 py-2 text-sm font-mono tabular-nums bg-[#0E0E10] border border-[#242428] rounded-lg text-zinc-100 focus:outline-none focus:border-amber-400"
+                      className="flex-1 px-3 py-2 text-sm font-mono tabular-nums bg-[#070E18] border border-cyan-500/25 rounded-lg text-zinc-100 focus:outline-none focus:border-cyan-400"
                       placeholder="0"
                     />
                     <button
                       type="submit"
                       disabled={clampedMortgagePay <= 0}
-                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-500 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-500 disabled:border disabled:border-cyan-500/20 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                     >
                       <ArrowDownRight className="w-3.5 h-3.5" />
                       <span>
@@ -487,7 +492,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                             String(Math.max(0, Math.min(maxMortgagePay, Math.floor(preset.val))))
                           );
                         }}
-                        className="py-1.5 text-[11px] font-mono tabular-nums rounded-md bg-[#0E0E10] border border-[#242428] text-zinc-300 hover:bg-[#161618] hover:text-zinc-100 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        className="py-1.5 text-[11px] font-mono tabular-nums rounded-md bg-[#070E18] border border-cyan-500/25 text-zinc-300 hover:bg-cyan-950/40 hover:border-cyan-400/55 hover:text-cyan-100 disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
                       >
                         {preset.label}
                       </button>
@@ -511,7 +516,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
               </div>
             )}
 
-            <div className="bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 flex flex-col gap-3">
+            <div className="bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 flex flex-col gap-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
               <div className="shrink-0">
                 <h2 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                   <Landmark className="w-4 h-4 text-amber-400" />
@@ -529,7 +534,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                   return (
                     <div
                       key={offer.id}
-                      className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-0.5">
                         <div className="text-xs font-semibold text-zinc-100">
@@ -555,7 +560,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                           soundFX.playTrade();
                           onTakeLoan(offer.amount, offer.repay);
                         }}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#161618] border border-[#242428] text-zinc-100 hover:bg-[#0E0E10] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#040810] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                       >
                         <ArrowUpRight className="w-3.5 h-3.5 text-amber-400" />
                         <span>Borrow {offer.amount.toLocaleString()}</span>
@@ -567,7 +572,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
             </div>
 
             {/* Debt Repayment Card */}
-            <div className="shrink-0 bg-[#161618] border border-[#242428] rounded-[12px] py-[14px] px-4 space-y-3">
+            <div className="shrink-0 bg-[#040810] border border-cyan-500/30 rounded-[12px] py-[14px] px-4 space-y-3 shadow-[0_0_24px_rgba(6,182,212,0.08)]">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold text-zinc-100 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400" />
@@ -588,7 +593,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                         soundFX.playTrade();
                         onRepayDebt(5000);
                       }}
-                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:bg-[#161618] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       Repay 5,000 cr
                     </button>
@@ -599,7 +604,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                         soundFX.playTrade();
                         onRepayDebt(25000);
                       }}
-                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-100 hover:bg-[#161618] hover:border-[#242428] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                      className="px-3 py-2 text-xs font-semibold rounded-lg bg-[#070E18] border border-cyan-500/25 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                     >
                       Repay 25,000 cr
                     </button>
@@ -611,7 +616,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                       soundFX.playTrade();
                       onRepayDebt(debt);
                     }}
-                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#0E0E10] disabled:text-zinc-600 disabled:cursor-not-allowed transition-colors"
+                    className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-xs font-semibold rounded-lg bg-amber-400 text-zinc-950 hover:bg-amber-300 disabled:bg-[#070E18] disabled:text-zinc-600 disabled:cursor-not-allowed transition-colors"
                   >
                     <ArrowDownRight className="w-3.5 h-3.5" />
                     <span>
@@ -620,7 +625,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
                   </button>
                 </div>
               ) : (
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] text-xs text-zinc-400">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-cyan-500/25 text-xs text-zinc-400">
                   {mortgageBreakdown.active
                     ? 'No Credit Line loans active. Clear your Ship Charter Mortgage above to unlock the 1.5% Prime Vault rate.'
                     : 'Zero outstanding debt. Your Savings Vault earns the full 1.5% daily Prime rate.'}
@@ -628,7 +633,7 @@ export const BankPanel: React.FC<BankPanelProps> = ({
               )}
 
               {syndicateDebt > 0 && (
-                <div className="py-[14px] px-4 rounded-[12px] bg-[#0E0E10] border border-[#242428] text-[11px] text-rose-200 flex items-start gap-2">
+                <div className="py-[14px] px-4 rounded-[12px] bg-[#070E18] border border-rose-500/35 text-[11px] text-rose-200 flex items-start gap-2">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-400 shrink-0 mt-0.5" />
                   <span>
                     Separate <span className="font-semibold text-rose-300">Syndicate Tab</span>{' '}

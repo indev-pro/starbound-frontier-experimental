@@ -67,8 +67,10 @@ export function createCombatSession(
 ): CombatState {
   const stats = getShipStats(player.ship, player.activeContracts);
   const isBlockade =
-    Boolean(encounter.isBlockade) || system.activeEvent?.type === 'Pirate Blockade';
+    Boolean(encounter.isBlockade) ||
+    (encounter.kind !== 'bounty' && system.activeEvent?.type === 'Pirate Blockade');
   const isPatrol = encounter.kind === 'customs';
+  const isBounty = encounter.kind === 'bounty';
 
   const diffScale =
     difficulty === 'Ironclad' ? 1.15 : difficulty === 'Frontier' ? 0.85 : 1.0;
@@ -83,7 +85,15 @@ export function createCombatSession(
 
   const isElite = Boolean(encounter.elitePursuer);
 
-  if (isBlockade) {
+  if (isBounty && encounter.bountyScale) {
+    enemyName = encounter.bountyTargetName ?? 'Wanted Fugitive';
+    enemyClass = encounter.bountyVesselClass ?? 'Outlaw Gunship';
+    enemyHull = Math.round(encounter.bountyScale.hull * diffScale);
+    enemyShields = Math.round(encounter.bountyScale.shields * diffScale);
+    enemyFirepower = Math.max(3, Math.round(encounter.bountyScale.firepower * diffScale));
+    enemyEngine = encounter.bountyScale.enginePower;
+    bounty = encounter.bountyScale.salvageCredits;
+  } else if (isBlockade) {
     enemyName = `${system.name} Blockade Flagship`;
     enemyClass = 'Heavy Corsair Corvette';
     enemyHull = Math.round(135 * diffScale);
@@ -137,7 +147,16 @@ export function createCombatSession(
     encounterId: encounter.id,
     systemId: system.id,
     isBlockade,
-    enemyKind: isBlockade ? 'blockade' : isPatrol ? 'patrol' : 'pirate',
+    enemyKind: isBounty
+      ? 'bounty'
+      : isBlockade
+      ? 'blockade'
+      : isPatrol
+      ? 'patrol'
+      : 'pirate',
+    bountyContractId: encounter.bountyContractId,
+    bountyKind: encounter.bountyKind,
+    bountyTargetName: encounter.bountyTargetName,
     turn: 1,
     hullBefore: player.ship.hull,
     bountyCredits: bounty,
@@ -173,7 +192,9 @@ export function createCombatSession(
         id: `c_init_${Date.now()}`,
         turn: 1,
         actor: 'system',
-        text: `Battle stations! ${enemyName} (${enemyClass}) locks weapons near ${system.name}.`,
+        text: isBounty
+          ? `Republic Warrant Engaged! ${enemyName} (${enemyClass}) moves to intercept near ${system.name}.`
+          : `Battle stations! ${enemyName} (${enemyClass}) locks weapons near ${system.name}.`,
         tone: 'warn',
       },
     ],
@@ -430,6 +451,8 @@ export function buildCombatOutcomeSummary(
     outcomeLabel: isVictory
       ? combat.isBlockade
         ? 'Victory — Blockade Broken'
+        : combat.enemyKind === 'bounty'
+        ? 'Victory — Warrant Target Neutralized'
         : combat.enemyKind === 'patrol'
         ? 'Victory — Patrol Repelled'
         : 'Victory — Raider Neutralized'

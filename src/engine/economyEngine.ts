@@ -14,7 +14,6 @@ import {
   SecurityLevel,
   ShipMortgageState,
   StarportWarehouse,
-  StarportWarehouseItem,
   StarSystem,
   SupplyChainMetrics,
   SystemEvent,
@@ -26,8 +25,13 @@ import {
   computeMarketPrice,
   generateContractsForSystem,
   getEconomyProfile,
+  getPortAdministration,
+  getPortLedgerSpecs,
+  type PortLedgerSpecs,
 } from './galaxyGenerator';
 import { SeededRNG } from './prng';
+
+export { getPortAdministration, getPortLedgerSpecs, type PortLedgerSpecs };
 
 export const BASE_MINING_COOLDOWN_DAYS = 4;
 export const REPAIR_COST_PER_POINT = 8;
@@ -94,16 +98,18 @@ export function computeMortgageDailyBreakdown(
 
 export function createRepublicCharterMortgage(
   principal: number,
-  charteredDay = 1
+  charteredDay = 1,
+  dailyInterestRate = REPUBLIC_MORTGAGE_DAILY_INTEREST_RATE
 ): ShipMortgageState | null {
   const safePrincipal = Math.max(0, Math.round(principal));
   if (safePrincipal <= 0) return null;
+  const safeRate = Math.max(0.0005, dailyInterestRate);
   return {
     active: true,
     lenderName: 'Republic Bank & Shipyard',
     originalPrincipal: safePrincipal,
     principal: safePrincipal,
-    dailyInterestRate: REPUBLIC_MORTGAGE_DAILY_INTEREST_RATE,
+    dailyInterestRate: safeRate,
     minPrincipalRate: REPUBLIC_MORTGAGE_MIN_PRINCIPAL_RATE,
     minPrincipalFloor: REPUBLIC_MORTGAGE_MIN_PRINCIPAL_FLOOR,
     totalPaid: 0,
@@ -215,7 +221,11 @@ export function applyMortgagePrincipalPayment(
 }
 
 export function getFuelUnitCost(system: StarSystem): number {
-  return system.economy === 'Refinery' ? 3 : 5;
+  const isCore = getPortAdministration(system) === 'Core Republic';
+  if (system.economy === 'Refinery') {
+    return isCore ? 3 : 4;
+  }
+  return isCore ? 5 : 7;
 }
 
 export interface WarehouseTierDef {
@@ -1036,7 +1046,7 @@ export function extractFromMiningCluster(
 }
 
 export function isBankAvailableAtSystem(system: StarSystem): boolean {
-  return system.security !== 'Lawless';
+  return getPortAdministration(system) === 'Core Republic';
 }
 
 export interface UnderworldFrontInfo {
@@ -1327,11 +1337,13 @@ export function calculateTradeRoutes(
       const maxTons = Math.min(effectiveCapacity, localEntry.stock);
       if (maxTons <= 0) continue;
 
+      const destLedger = getPortLedgerSpecs(destSys);
       const purchaseCost = maxTons * buyPrice;
       const grossRevenue = maxTons * sellPrice;
+      const salesTaxCredits = Math.round(grossRevenue * destLedger.salesTaxRate);
       const fuelCredits = routePlan.totalFuel * fuelCostPerUnit;
       const grossProfit = grossRevenue - purchaseCost;
-      const netProfit = grossProfit - fuelCredits;
+      const netProfit = grossRevenue - salesTaxCredits - purchaseCost - fuelCredits;
 
       if (netProfit <= 0) continue;
 
@@ -1358,6 +1370,9 @@ export function calculateTradeRoutes(
         profitPerDay: Math.round(netProfit / Math.max(1, routePlan.totalDays)),
         profitPerTon: Math.round(netProfit / Math.max(1, maxTons)),
         destinationSecurity: destSys.security,
+        destinationAdmin: destLedger.administration,
+        salesTaxRate: destLedger.salesTaxRate,
+        salesTaxCredits,
       });
     }
   }
@@ -1689,6 +1704,9 @@ export function advanceEconomyDays(
       }
 
       // Simulate production, consumption, neighbor supply chain flow, and price drift per commodity
+      const sysAdmin = getPortAdministration(updatedSys);
+      const isCorePort = sysAdmin === 'Core Republic';
+
       for (const comm of COMMODITIES) {
         const entry = updatedSys.market[comm.id];
         if (!entry) continue;
@@ -1696,7 +1714,8 @@ export function advanceEconomyDays(
           updatedSys.economy,
           updatedSys.techLevel,
           comm.category,
-          comm.id
+          comm.id,
+          sysAdmin
         );
         const evtActive =
           updatedSys.activeEvent &&
@@ -1743,26 +1762,27 @@ export function advanceEconomyDays(
           entry.dailyProduction * prodMult -
           entry.dailyConsumption -
           neighborDemandPressure +
-          rng.range(-2.0, 2.0);
+          rng.range(isCorePort ? -1.5 : -3.2, isCorePort ? 1.5 : 3.2);
 
-        // Soft mean reversion toward target stock so markets stay dynamic without freezing
-        const reversion = (entry.targetStock - entry.stock) * 0.08;
+        // Mean reversion: Core hubs restock steadily; Fringe outposts stay volatile longer
+        const reversion = (entry.targetStock - entry.stock) * (isCorePort ? 0.13 : 0.05);
         const nextStock = Math.max(
           0,
           Math.min(
-            Math.round(entry.targetStock * 2.6),
+            Math.round(entry.targetStock * (isCorePort ? 2.4 : 2.8)),
             Math.round(entry.stock + netDelta + reversion)
           )
         );
 
         // Decay player price impact toward 0
-        const decayedImpact = entry.playerPriceImpact * 0.78;
+        const decayedImpact = entry.playerPriceImpact * (isCorePort ? 0.72 : 0.82);
         const nextImpact = Math.abs(decayedImpact) < 0.005 ? 0 : decayedImpact;
 
         // Neighbor demand pressure nudges price slightly
         const neighborPriceBias = Math.max(-0.25, Math.min(0.25, neighborDemandPressure * 0.04));
 
-        const driftNoise = 1 + rng.range(-0.04, 0.04) * comm.volatility * 2;
+        const driftNoise =
+          1 + rng.range(-0.04, 0.04) * comm.volatility * (isCorePort ? 1.3 : 3.3);
         const nextPrice = Math.max(
           8,
           Math.round(
@@ -1772,7 +1792,8 @@ export function advanceEconomyDays(
               entry.targetStock,
               profile.priceBias + neighborPriceBias,
               nextImpact,
-              priceMult
+              priceMult,
+              sysAdmin
             ) * driftNoise
           )
         );
@@ -1916,10 +1937,72 @@ export function advanceEconomyDays(
   return scanned;
 }
 
-export function createPirateBlockadeEncounter(
+export function createBountyContractEncounter(
+  contract: Contract,
   system: StarSystem,
   player: PlayerState,
   day: number
+): TravelEncounter {
+  const stats = getShipStats(player.ship, player.activeContracts);
+  const isWanted = contract.bountyKind === 'wanted';
+  const isPriority = Boolean(contract.isPriority);
+  const targetName = contract.targetName ?? (isWanted ? 'Wanted Fugitive' : `${system.name} Corsair Pack`);
+  const vesselClass = contract.targetVesselClass ?? (isWanted ? 'Outlaw Gunship' : 'Corsair Raider Squadron');
+  const offense = contract.offense ?? 'Armed Piracy & Republic Warrant';
+
+  const baseHull = isWanted ? 96 : 82;
+  const baseShields = isWanted ? 48 : 34;
+  const hullScale = Math.round((baseHull + Math.min(40, stats.firepower * 4)) * (isPriority ? 1.15 : 1));
+  const shieldScale = Math.round((baseShields + Math.min(28, stats.maxShields * 0.25)) * (isPriority ? 1.15 : 1));
+  const firepowerScale = Math.max(3, (isWanted ? 4 : 3) + (isPriority ? 1 : 0) + (stats.firepower >= 8 ? 1 : 0));
+  const engineScale = isWanted ? 7 : 6;
+  const salvageCredits = (isWanted ? 420 : 320) + (isPriority ? 180 : 0);
+
+  return {
+    id: `enc_bounty_${day}_${contract.id}`,
+    title: isWanted ? `Republic Warrant Ambush: ${targetName}` : `Pirate Pack Interdiction: ${targetName}`,
+    kind: 'bounty',
+    systemId: system.id,
+    elitePursuer: isPriority,
+    bountyContractId: contract.id,
+    bountyKind: contract.bountyKind ?? 'wanted',
+    bountyTargetName: targetName,
+    bountyVesselClass: vesselClass,
+    bountyOffense: offense,
+    bountyScale: {
+      hull: hullScale,
+      shields: shieldScale,
+      firepower: firepowerScale,
+      enginePower: engineScale,
+      salvageCredits,
+    },
+    description: `${targetName} (${vesselClass}) ambushed your arrival vector near ${system.name}! Republic Warrant Charge: ${offense}.`,
+    options: [
+      {
+        id: 'fight',
+        label: `Intercept ${targetName}`,
+        description: `Lock weapons and execute your Galactic Republic bounty warrant (Firepower ${stats.firepower}, Shields ${stats.maxShields}).`,
+        outcomeType: 'fight',
+        riskText: stats.firepower >= firepowerScale ? 'Favorable Intercept' : 'Hostile Warrant Combat',
+        highlightTone: 'amber',
+        badgeText: 'REPUBLIC WARRANT',
+      },
+      {
+        id: 'flee',
+        label: 'Break Lock & Evasive Burn',
+        description: `Divert power to engines to disengage and dock outside their firing lane (Engine ${stats.enginePower}).`,
+        outcomeType: 'flee',
+        riskText: stats.enginePower >= engineScale ? 'Moderate Escape Risk' : 'High Hull Risk',
+      },
+    ],
+  };
+}
+
+export function createPirateBlockadeEncounter(
+  system: StarSystem,
+  player: PlayerState,
+  day: number,
+  contractId?: string
 ): TravelEncounter {
   const stats = getShipStats(player.ship, player.activeContracts);
   const daysLeft = system.activeEvent?.daysRemaining;
@@ -1930,7 +2013,9 @@ export function createPirateBlockadeEncounter(
     kind: 'pirate',
     systemId: system.id,
     isBlockade: true,
-    description: `Blockade corsairs hold the orbital approaches around ${system.name}${remainingNote}. Armed gunships lock weapons as your ship enters the blockade perimeter!`,
+    bountyContractId: contractId,
+    bountyKind: contractId ? 'blockade' : undefined,
+    description: `Blockade corsairs hold the orbital approaches around ${system.name}${remainingNote}. Armed gunships lock weapons as your ship advances into the blockade perimeter!`,
     options: [
       {
         id: 'fight',
@@ -1938,11 +2023,13 @@ export function createPirateBlockadeEncounter(
         description: `Enter turn-based tactical combat to break the blockade (Firepower ${stats.firepower}, Shields ${stats.maxShields}).`,
         outcomeType: 'fight',
         riskText: stats.firepower >= 7 ? 'Favorable Odds' : 'Tactical Combat',
+        highlightTone: 'amber',
+        badgeText: contractId ? 'BLOCKADE WARRANT' : 'LIFT BLOCKADE',
       },
       {
         id: 'flee',
-        label: 'Run the Blockade (Evasive Burn)',
-        description: `Push engines to maximum tolerance to slip past into port under fire (Engine ${stats.enginePower}).`,
+        label: 'Fall Back to Outer Perimeter',
+        description: `Push engines to break weapon lock and return to outer dock orbit (Engine ${stats.enginePower}).`,
         outcomeType: 'flee',
         riskText: stats.enginePower >= 7 ? 'Moderate Risk' : 'High Hull Risk',
       },
@@ -1959,19 +2046,34 @@ export function generateTravelEncounter(
 ): TravelEncounter | null {
   const stats = getShipStats(player.ship, player.activeContracts);
 
-  // Pirate Blockade guarantees an arrival battle for all inbound ships
+  // Auto-ambush for active Wanted Fugitive and Pirate Sweep Republic bounties at target system
+  const matchingBounty = (player.activeContracts ?? []).find(
+    (c) =>
+      c.status === 'Active' &&
+      c.destinationSystemId === system.id &&
+      !c.targetNeutralized &&
+      (c.bountyKind === 'wanted' || c.bountyKind === 'pirates')
+  );
+  if (matchingBounty) {
+    return createBountyContractEncounter(matchingBounty, system, player, day);
+  }
+
+  // Pirate Blockades dock safely at perimeter lockdown; player manually engages blockade when ready
   if (system.activeEvent?.type === 'Pirate Blockade') {
-    return createPirateBlockadeEncounter(system, player, day);
+    return null;
   }
 
   const rng = new SeededRNG(`enc_${system.id}_${day}_${player.tradesCompleted}`);
 
+  const portAdmin = getPortAdministration(system);
   const baseChance =
-    system.security === 'Lawless'
-      ? 0.42
-      : system.security === 'Contested'
-      ? 0.24
-      : 0.12;
+    portAdmin === 'Fringe Outpost'
+      ? system.security === 'Lawless'
+        ? 0.38
+        : 0.25
+      : system.security === 'High Security'
+      ? 0.14
+      : 0.22;
 
   const diffMult = difficulty === 'Ironclad' ? 1.2 : difficulty === 'Frontier' ? 0.85 : 1.0;
 
@@ -1994,10 +2096,14 @@ export function generateTravelEncounter(
     (player.careerStats?.piratesDefeated ?? 0) >= 4 ||
     (player.ship.cargo['neural_stims']?.quantity ?? 0) >= 4;
 
-  // Authority Customs Inspection + Residual Stealth Catch Risk
+  // Authority Customs Inspection + Residual Stealth Catch Risk (Core Republic High-Security lanes only)
   const customsThreshold = arrivingFromWilds ? 0.65 : 0.52;
 
-  if (system.security === 'High Security' && roll < customsThreshold) {
+  if (
+    portAdmin === 'Core Republic' &&
+    system.security === 'High Security' &&
+    roll < customsThreshold
+  ) {
     if (stealthEngaged) {
       let catchChance = stats.authorityCatchChance;
       if (hasIllegal) catchChance += 0.04;

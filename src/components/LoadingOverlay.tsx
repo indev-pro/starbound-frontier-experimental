@@ -19,11 +19,11 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
       role="status"
       aria-live="polite"
       aria-label={title}
-      className="fixed inset-0 z-[100] bg-[#0E0E10] flex items-center justify-center p-6 select-none"
+      className="fixed inset-0 z-[100] bg-[#03070E] flex items-center justify-center p-6 select-none"
     >
-      <div className="w-full max-w-md bg-[#161618] border border-[#242428] rounded-[12px] p-6 shadow-2xl space-y-5">
+      <div className="w-full max-w-md bg-[#040810] border border-cyan-500/35 rounded-[12px] p-6 shadow-[0_0_32px_rgba(6,182,212,0.18)] space-y-5">
         <div className="flex items-center gap-4">
-          <div className="relative w-12 h-12 rounded-[12px] bg-[#0E0E10] border border-[#242428] flex items-center justify-center shrink-0">
+          <div className="relative w-12 h-12 rounded-[12px] bg-[#070E18] border border-cyan-500/30 flex items-center justify-center shrink-0">
             <div className="absolute inset-1 rounded-lg border border-amber-400 animate-pulse" />
             <Compass className="w-6 h-6 text-amber-400 animate-spin" style={{ animationDuration: '3.2s' }} />
           </div>
@@ -42,7 +42,7 @@ export const LoadingOverlay: React.FC<LoadingOverlayProps> = ({
         </div>
 
         <div className="space-y-1.5">
-          <div className="h-1.5 w-full rounded-full bg-[#0E0E10] border border-[#242428] overflow-hidden relative">
+          <div className="h-1.5 w-full rounded-full bg-[#070E18] border border-cyan-500/25 overflow-hidden relative">
             <div
               className="h-full w-2/3 rounded-full bg-gradient-to-r from-amber-400/70 via-amber-300 to-teal-400 animate-pulse"
               style={{

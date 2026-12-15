@@ -5,6 +5,7 @@ import {
   ComputedShipStats,
   isBankAvailableAtSystem,
 } from '../engine/economyEngine';
+import { formatSecurityLabel } from '../engine/galaxyGenerator';
 import {
   Contract,
   GalaxyState,
@@ -17,6 +18,7 @@ import { soundFX } from '../utils/sound';
 import { useRightClickBack } from '../utils/rightClickBack';
 import { ShipyardPanel } from './ShipyardPanel';
 import { ContractsPanel } from './ContractsPanel';
+import { FlightSchoolPanel } from './FlightSchoolPanel';
 import { CasinoPanel } from './CasinoPanel';
 import { BankPanel } from './BankPanel';
 
@@ -29,6 +31,7 @@ interface SpaceportFacilityModalProps {
   onBackToSystem: () => void;
   onDepart: () => void;
   onPlotSystem: (systemId: string) => void;
+  onPlotAndJump?: (systemId: string) => void;
   onOpenMarket?: () => void;
   // Shipyard
   onRefuel: (amount: number, cost: number) => void;
@@ -40,6 +43,12 @@ interface SpaceportFacilityModalProps {
   onAcceptContract: (contract: Contract) => void;
   onCompleteContract: (contractId: string) => void;
   onBuyLicense: (license: JobLicense) => void;
+  onStartFlightExam?: (license: JobLicense, fee: number) => void;
+  onGrantCertifiedLicense?: (license: JobLicense) => void;
+  initialFlightCourse?: JobLicense | null;
+  onOpenFlightSchool?: (course?: JobLicense) => void;
+  onOpenContractsTab?: () => void;
+  onEngageBountyTarget?: (contractId: string) => void;
   // Casino
   onCasinoDelta: (deltaCredits: number, summary: string) => void;
   // Bank
@@ -59,6 +68,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
   onBackToSystem,
   onDepart,
   onPlotSystem,
+  onPlotAndJump,
   onOpenMarket,
   onRefuel,
   onRepair,
@@ -68,6 +78,12 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
   onAcceptContract,
   onCompleteContract,
   onBuyLicense,
+  onStartFlightExam,
+  onGrantCertifiedLicense,
+  initialFlightCourse,
+  onOpenFlightSchool,
+  onOpenContractsTab,
+  onEngageBountyTarget,
   onCasinoDelta,
   onTakeLoan,
   onRepayDebt,
@@ -92,7 +108,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
       ? 'shipyard'
       : activeSubTab === 'BANK'
       ? 'bank'
-      : activeSubTab === 'CONTRACTS'
+      : activeSubTab === 'CONTRACTS' || activeSubTab === 'FLIGHT_SCHOOL'
       ? 'contracts'
       : 'casino';
 
@@ -104,10 +120,10 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label={`${system.name} Spaceport`}
-      className="absolute inset-0 z-40 bg-[#0E0E10] flex items-center justify-center p-4 sm:p-6 lg:p-8"
+      className="absolute inset-0 z-40 bg-[#03070E] flex items-center justify-center p-4 sm:p-6 lg:p-8"
     >
       {activeBgUrl && (
-        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#0E0E10]">
+        <div className="absolute inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#03070E]">
           <img
             src={activeBgUrl}
             alt={`${system.name} ${activeBgSlot} background`}
@@ -120,7 +136,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
         </div>
       )}
 
-      <div className="relative z-10 w-full max-w-[1240px] h-full max-h-[820px] bg-[#161618] border border-[#242428] rounded-[12px] overflow-hidden flex flex-col shadow-2xl">
+      <div className="relative z-10 w-full max-w-[1240px] h-full max-h-[820px] bg-[#040810]/95 backdrop-blur-md border border-cyan-500/35 rounded-[12px] overflow-hidden flex flex-col shadow-[0_0_36px_rgba(6,182,212,0.18)]">
         {activeSubTab === 'SHIPYARD' && (
           <ShipyardPanel
             system={system}
@@ -143,8 +159,22 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
             onAcceptContract={onAcceptContract}
             onCompleteContract={onCompleteContract}
             onBuyLicense={onBuyLicense}
-            onPlotSystem={onPlotSystem}
+            onOpenFlightSchool={onOpenFlightSchool}
+            onEngageBountyTarget={onEngageBountyTarget}
+            onPlotAndJump={onPlotAndJump ?? onPlotSystem}
             onOpenMarket={onOpenMarket}
+          />
+        )}
+
+        {activeSubTab === 'FLIGHT_SCHOOL' && (
+          <FlightSchoolPanel
+            player={player}
+            currentSystem={system}
+            initialCourse={initialFlightCourse}
+            onCertifyLicense={onBuyLicense}
+            onStartFlightExam={onStartFlightExam}
+            onGrantCertifiedLicense={onGrantCertifiedLicense}
+            onOpenContracts={onOpenContractsTab}
           />
         )}
 
@@ -168,11 +198,11 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
           />
         )}
 
-        <div className="px-4 lg:px-6 py-3 bg-[#161618] border-t border-[#242428] flex flex-wrap items-center justify-between gap-3 shrink-0">
+        <div className="px-4 lg:px-6 py-3 bg-[#070E18] border-t border-cyan-500/25 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-3 text-xs text-zinc-400">
-            <span className="text-zinc-200 font-semibold">{system.name} Spaceport</span>
+            <span className="text-cyan-100 font-semibold">{system.name} Spaceport</span>
             <span aria-hidden="true">·</span>
-            <span>{system.security}</span>
+            <span>{formatSecurityLabel(system.security)}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -182,7 +212,7 @@ export const SpaceportFacilityModal: React.FC<SpaceportFacilityModalProps> = ({
                 soundFX.playClick();
                 onBackToSystem();
               }}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#0E0E10] border border-[#242428] text-zinc-200 hover:bg-[#161618] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium rounded-lg bg-[#040810] border border-cyan-500/30 text-cyan-100 hover:bg-cyan-950/50 hover:border-cyan-400/55 transition-colors cursor-pointer"
             >
               <span>← Back to Spaceport</span>
             </button>
